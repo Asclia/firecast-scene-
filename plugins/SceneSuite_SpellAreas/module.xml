@@ -2,11 +2,11 @@
 <module sdkVersion="3.7b">
     <!-- O id identifica o plugin globalmente e NÃO deve mudar depois de publicado. -->
     <id>SceneSuite.SpellAreas</id>
-    <version>1.0.0</version>
+    <version>1.0.1</version>
     <info lang="pt-BR">
         <name>Scene Suite: Áreas de Magia</name>
-        <description>Cria áreas de magia (explosão, cone, linha, quadrado, cilindro) digitando o tamanho em pés ou metros.</description>
-        <author>Scene Suite</author>
+        <description>Áreas de magia em pés ou metros.</description>
+        <author>Echo (MikashiNomura)</author>
         <site></site>
         <contact></contact>
     </info>

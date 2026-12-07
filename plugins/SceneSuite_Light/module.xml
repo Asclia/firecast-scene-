@@ -2,11 +2,11 @@
 <module sdkVersion="3.7b">
     <!-- O id identifica o plugin globalmente e NÃO deve mudar depois de publicado. -->
     <id>SceneSuite.Light</id>
-    <version>1.0.0</version>
+    <version>1.0.1</version>
     <info lang="pt-BR">
         <name>Scene Suite: Luz e Visão</name>
-        <description>Presets de luz (tocha, lanterna, Luz do Dia...) e visão (no escuro, penumbra) em pés para os tokens, com botão rápido de acender/apagar.</description>
-        <author>Scene Suite</author>
+        <description>Luz e visão dos tokens em pés.</description>
+        <author>Echo (MikashiNomura)</author>
         <site></site>
         <contact></contact>
     </info>

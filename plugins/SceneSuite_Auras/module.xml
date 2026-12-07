@@ -2,11 +2,11 @@
 <module sdkVersion="3.7b">
     <!-- O id identifica o plugin globalmente e NÃO deve mudar depois de publicado. -->
     <id>SceneSuite.Auras</id>
-    <version>1.0.0</version>
+    <version>1.0.1</version>
     <info lang="pt-BR">
         <name>Scene Suite: Auras</name>
-        <description>Auras em círculo, cone, linha ou quadrado ao redor de tokens, medidas em ft/m pela regra de diagonais do Pathfinder (5-10-5).</description>
-        <author>Scene Suite</author>
+        <description>Auras ao redor dos tokens.</description>
+        <author>Echo (MikashiNomura)</author>
         <site></site>
         <contact></contact>
     </info>

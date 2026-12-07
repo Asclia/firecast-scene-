@@ -20,7 +20,7 @@ def write(folder, mid, name, desc):
     <info lang="pt-BR">
         <name>%s</name>
         <description>%s</description>
-        <author>Scene Suite</author>
+        <author>Echo (MikashiNomura)</author>
         <site></site>
         <contact></contact>
     </info>
