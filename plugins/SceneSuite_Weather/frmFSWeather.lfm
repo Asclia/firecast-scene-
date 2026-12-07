@@ -62,8 +62,8 @@
 
 		<label class="cap" left="0" top="34" text="Efeito:"/>
 		<comboBox name="cmbEffect" left="96" top="34" width="214" height="26"
-		          items="{'Chuva', 'Tempestade (com raios)', 'Neve', 'Nevasca', 'Névoa', 'Vendaval', 'Tempestade de areia', 'Cinzas e brasas', 'Folhas caindo', 'Noite / escuridão', 'Submerso', 'Vaga-lumes'}"
-		          values="{'rain', 'storm', 'snow', 'blizzard', 'fog', 'wind', 'sand', 'embers', 'leaves', 'night', 'underwater', 'fireflies'}"
+		          items="{'Chuva', 'Tempestade (com raios)', 'Neve', 'Nevasca', 'Névoa', 'Vendaval', 'Tempestade de areia', 'Cinzas e brasas', 'Folhas caindo', 'Noite / escuridão', 'Submerso', 'Vaga-lumes', 'Saturação (éter arcano)'}"
+		          values="{'rain', 'storm', 'snow', 'blizzard', 'fog', 'wind', 'sand', 'embers', 'leaves', 'night', 'underwater', 'fireflies', 'saturation'}"
 		          value="rain"/>
 
 		<label class="cap" left="0" top="66" text="Intensidade:"/>

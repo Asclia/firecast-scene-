@@ -11,7 +11,7 @@ depende dos outros.
 | `SceneSuite_Auras` — **Auras** | Até 3 auras por token: emanação, quadrado, cone (90°) ou linha, medidas em ft/m/quadrados | Só quem aplica |
 | `SceneSuite_Reach` — **Alcance** | Quadrados ameaçados a partir do alcance digitado, arma de haste e exceção de 10 ft, bem translúcido | Só quem aplica |
 | `SceneSuite_SpellAreas` — **Áreas de Magia** | Áreas de efeito digitando o tamanho em ft ou m (explosão, emanação, cilindro, cone, linha, quadrado) | Só quem cria |
-| `SceneSuite_Weather` — **Clima** | Chuva, tempestade, neve, nevasca, névoa, vendaval, areia, cinzas, folhas, noite, submerso, vaga-lumes | **Todos** que quiserem ver o efeito |
+| `SceneSuite_Weather` — **Clima** | Chuva, tempestade, neve, nevasca, névoa, vendaval, areia, cinzas, folhas, noite, submerso, vaga-lumes, Saturação (éter arcano) | **Todos** que quiserem ver o efeito |
 | `SceneSuite_SpellFX` — **Animações de Magia** | 32 animações (bola de fogo, relâmpago, mísseis mágicos, raios, curas, explosões de luz...) | **Todos** que quiserem ver a animação |
 | `SceneSuite_HP` — **PV Rápido** | Painel compacto de dano/cura/PV temporário nos selecionados, com desfazer *(Always HP)* | Só quem aplica (números flutuantes: quem tem o plugin) |
 | `SceneSuite_Combat` — **Tracker de Combate** | Iniciativa com retratos (janela acoplável e/ou painel no Scene), anel no token da vez *(Combat Tracker Dock)* | Lista: quem tem o plugin; anel: todos |
@@ -53,6 +53,16 @@ integram (por mensagens do Scene; nenhum depende do outro):
 ---
 
 ## Instalação
+
+**Jeito mais fácil:** use os `.rpk` já compilados (pasta `dist/rpk`, ou o zip
+enviado). Dê dois cliques no `.rpk` de cada plugin que quiser, com o Firecast
+aberto. Para distribuir aos jogadores, mande os mesmos arquivos.
+
+**Compilar no Linux:** `tools/compile_rpk.sh` baixa o SDK oficial, extrai o
+`rdk.exe` e compila todos os plugins pelo Wine (as dependências estão no
+cabeçalho do script). Os pacotes saem em `dist/rpk/`.
+
+**Compilar no Windows:**
 
 Você precisa do SDK do Firecast (ferramenta `rdk`), disponível em
 <https://firecast.app/para-programadores/>.
@@ -178,6 +188,12 @@ vento e a opacidade (20% a 100%). O clima fica salvo no Scene e aparece para
 todos que têm o plugin. O desenho é feito sobre a tela, então não intercepta
 cliques: tokens e ferramentas funcionam normalmente. Qualquer pessoa pode usar
 **ligar/desligar só para mim** (desempenho ou preferência).
+
+**Saturação** (inspirada no Aetherflood de Final Fantasy XVI): o ar fica
+saturado de éter — tom azulado que pulsa devagar, bordas violeta-escuras,
+partículas arcanas azuis subindo em espiral, correntes de éter ondulando e
+brilhos cristalinos que piscam. A intensidade aumenta a quantidade de
+partículas e correntes; o vento empurra as partículas de lado.
 
 ## 6. Animações de Magia
 

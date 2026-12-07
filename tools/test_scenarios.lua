@@ -295,7 +295,7 @@ do
 	tool("Clima: escolher").cb()
 	GUI.newForm = oldNew
 	assert(frm._name == "frmFSWeather")
-	for _, fx in ipairs({"rain", "storm", "snow", "blizzard", "fog", "wind", "sand", "embers", "leaves", "night", "underwater", "fireflies"}) do
+	for _, fx in ipairs({"rain", "storm", "snow", "blizzard", "fog", "wind", "sand", "embers", "leaves", "night", "underwater", "fireflies", "saturation"}) do
 		for _, it in ipairs({"1", "3"}) do
 			for _, wind in ipairs({"0", "-0.7", "0.7"}) do
 				frm.cmbEffect.value = fx; frm.cmbIntensity.value = it; frm.cmbWind.value = wind; frm.cmbOpacity.value = "0.6"

@@ -477,6 +477,115 @@ EFFECTS.fireflies = {
 	end
 };
 
+-- Saturação: ar saturado de éter (inspirado no Aetherflood de FFXVI).
+-- Tom azulado que pulsa devagar, partículas arcanas subindo em espiral,
+-- correntes de éter ondulando e brilhos cristalinos que piscam.
+local AETHER_COLORS = {"#7FD4FF", "#4FC3F7", "#B3E5FC", "#9FA8FF", "#80DEEA"};
+
+EFFECTS.saturation = {
+	init = function(st)
+		st.motes = {};
+
+		for i = 1, 28 * st.intensity do
+			st.motes[i] = {x = rnd(), y = rnd(), v = rr(0.015, 0.06), s = rr(1.3, 3.4), p = rr(0, 2 * pi),
+			               r = rr(0.004, 0.018), c = AETHER_COLORS[rnd(1, #AETHER_COLORS)]};
+		end;
+
+		st.streams = {};
+
+		for i = 1, 2 + st.intensity do
+			st.streams[i] = {y = rr(0.1, 0.9), amp = rr(0.03, 0.08), freq = rr(0.8, 1.8), sp = rr(0.15, 0.4),
+			                 p = rr(0, 2 * pi), drift = rr(-0.01, 0.01)};
+		end;
+
+		st.glints = {};
+
+		for i = 1, 5 * st.intensity do
+			st.glints[i] = {x = rnd(), y = rnd(), t0 = rr(0, 4), period = rr(2.5, 5.5), s = rr(4, 9)};
+		end;
+	end,
+
+	draw = function(st, vp, W, H, dt, k, t)
+		local I = st.intensity;
+		local pulse = 0.85 + 0.15 * sin(t * 0.45);
+
+		-- tom geral azulado e bordas violeta-escuras
+		overlay(vp, W, H, "#1747A6", (0.16 + 0.07 * I) * k * pulse);
+		overlay(vp, W, H, "#4FC3F7", 0.03 * I * k * (1.15 - pulse));
+		vignette(vp, W, H, "#1A0B4A", (0.45 + 0.12 * I) * k);
+
+		-- correntes de éter: faixas onduladas e translúcidas
+		local segs = 28;
+
+		for _, sm in ipairs(st.streams) do
+			sm.y = sm.y + sm.drift * dt;
+
+			if sm.y < -0.1 then sm.y = 1.1; elseif sm.y > 1.1 then sm.y = -0.1; end;
+
+			local function yAt(fx)
+				return (sm.y + sin(fx * sm.freq * 2 * pi + t * sm.sp + sm.p) * sm.amp
+				        + sin(fx * 7 + t * 0.9 + sm.p) * 0.006) * H;
+			end;
+
+			for pass = 1, 2 do
+				local thick = (pass == 1) and (10 + 4 * I) or 2;
+				local col = (pass == 1) and "#4FC3F7" or "#B3E5FC";
+				local a = ((pass == 1) and 0.07 or 0.2) * k;
+				vp:prepareDraw(col, thick, "round", "round");
+				local px, py = 0, yAt(0);
+
+				for sgi = 1, segs do
+					local fx = sgi / segs;
+					local nx, ny = fx * W, yAt(fx);
+					-- as pontas somem aos poucos
+					local fade = sin(fx * pi);
+					vp:drawLine(px, py, nx, ny, a * (0.4 + 0.6 * fade));
+					px, py = nx, ny;
+				end;
+			end;
+		end;
+
+		-- partículas arcanas: sobem devagar girando
+		local wind = st.wind;
+
+		for _, m in ipairs(st.motes) do
+			m.y = m.y - m.v * dt;
+			m.x = m.x + (sin(t * 0.8 + m.p) * m.r + wind * 0.03) * dt;
+
+			if m.y < -0.03 then m.y = 1.03; m.x = rnd(); end;
+			if m.x > 1.03 then m.x = -0.03; elseif m.x < -0.03 then m.x = 1.03; end;
+
+			local x = m.x * W + cos(t * 1.3 + m.p) * 6;
+			local y = m.y * H;
+			local glow = 0.55 + 0.45 * sin(t * 2.1 + m.p * 3);
+			vp:prepareFill(m.c);
+			vp:fillEllipse(x - m.s * 4.5, y - m.s * 4.5, x + m.s * 4.5, y + m.s * 4.5, 0.07 * glow * k);
+			vp:fillEllipse(x - m.s * 2, y - m.s * 2, x + m.s * 2, y + m.s * 2, 0.18 * glow * k);
+			vp:prepareFill("#E0F7FF");
+			vp:fillEllipse(x - m.s * 0.7, y - m.s * 0.7, x + m.s * 0.7, y + m.s * 0.7, 0.9 * glow * k);
+		end;
+
+		-- brilhos cristalinos (estrela de 4 pontas que pisca)
+		vp:prepareDraw("#E0F7FF", 1.3, "round", "round");
+
+		for _, gl in ipairs(st.glints) do
+			local ph = ((t + gl.t0) % gl.period) / gl.period;
+
+			if ph < 0.18 then
+				local a = sin(ph / 0.18 * pi) * k;
+				local x, y, sz = gl.x * W, gl.y * H, gl.s * (0.6 + a * 0.6);
+				vp:drawLine(x - sz, y, x + sz, y, a);
+				vp:drawLine(x, y - sz, x, y + sz, a);
+				vp:drawLine(x - sz * 0.4, y - sz * 0.4, x + sz * 0.4, y + sz * 0.4, a * 0.6);
+				vp:drawLine(x - sz * 0.4, y + sz * 0.4, x + sz * 0.4, y - sz * 0.4, a * 0.6);
+			elseif ph > 0.99 then
+				-- reaparece em outro lugar
+				gl.x, gl.y = rnd(), rnd();
+			end;
+		end;
+	end
+};
+
 ----------------------------------------------------------------------
 -- Motor por scene
 ----------------------------------------------------------------------
