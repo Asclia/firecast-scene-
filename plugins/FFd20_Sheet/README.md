@@ -89,8 +89,11 @@ Freelancer não estão no código: confira no site e ajuste os espaços.
 
 ## Aparência
 
-Aba **Aparência**: 9 temas prontos (Cristal, Pergaminho, Ébano & Ouro, Mako,
-Ivalice, Moogle, Carmesim, Alto contraste, Retrô 16-bit), cada cor ajustável,
+Aba **Aparência**: 29 temas prontos (Cristal, Pergaminho, Ébano & Ouro, Mako,
+Ivalice, Moogle, Carmesim, Alto contraste, Geada, Crepúsculo, Chocobo, Tonberry,
+Coeurl, Eorzea, Aeons, Blitzball, Triple Triad, Kefka, Sephiroth, Bahamut, Ifrit,
+Cactuar, Malboro, Gold Saucer, Midgar, Zanarkand, Magitek, Lua Vermelha,
+Retrô 16-bit), cada cor ajustável (amostra com paleta ou código #RRGGBB),
 fontes, zoom, tamanho do texto, cantos, borda, brilho, opacidade dos painéis,
 imagem de fundo e abas opcionais (Magia, Itens mágicos, Materia, Companheiros)
 que podem sumir. As opções de chat (falar como o personagem, rolagens

@@ -107,6 +107,114 @@ FFD.THEMES = {
 	 hp = "#5CCB8A", mp = "#5AA2F0", lb = "#FF8A5C", xp = "#D08CF0",
 	 gloss = 10, radius = 5, border = 1, panelOp = 100, fonte = "condensado"},
 
+	{id = "chocobo", nome = "Chocobo",
+	 bg = "#E3B93A", panel = "#FFF6D6", edge = "#C98B1E", title = "#7A4508", text = "#3A2A10", muted = "#7E6230",
+	 field = "#FFFBEA", fieldEdge = "#E2C27A", accent = "#A85208", accentText = "#FFFFFF", rule = "#EBD49A",
+	 hp = "#4E9F3D", mp = "#3A7BD5", lb = "#E0631A", xp = "#8E62C9",
+	 gloss = 14, radius = 10, border = 1, panelOp = 100, fonte = "classico"},
+
+	{id = "tonberry", nome = "Tonberry",
+	 bg = "#0A110B", panel = "#1B2A1D", edge = "#6E8F55", title = "#F2C66B", text = "#E4EBD8", muted = "#97A88A",
+	 field = "#111B12", fieldEdge = "#3F5A37", accent = "#F2A93B", accentText = "#1A1002", rule = "#3F5A37",
+	 hp = "#7CC45E", mp = "#5A9BD8", lb = "#F2A93B", xp = "#B494D8",
+	 gloss = 6, radius = 3, border = 1, panelOp = 100, fonte = "classico"},
+
+	{id = "coeurl", nome = "Coeurl",
+	 bg = "#0E0C14", panel = "#25213A", edge = "#9AA7C9", title = "#E8E1F5", text = "#EDEAF5", muted = "#A39CBB",
+	 field = "#18152A", fieldEdge = "#4A4566", accent = "#5FD0FF", accentText = "#04121A", rule = "#4A4566",
+	 hp = "#5CCB7A", mp = "#5FD0FF", lb = "#FFD84D", xp = "#C48CF0",
+	 gloss = 12, radius = 6, border = 1, panelOp = 100, fonte = "condensado"},
+
+	{id = "eorzea", nome = "Eorzea",
+	 bg = "#070B14", panel = "#121A2B", edge = "#8C7A4E", title = "#E9D8A6", text = "#E6E8EE", muted = "#959EB3",
+	 field = "#0C1220", fieldEdge = "#3A4560", accent = "#D9B66A", accentText = "#120D02", rule = "#2E3850",
+	 hp = "#6CC06A", mp = "#4FA3E8", lb = "#E8A33D", xp = "#B59BE0",
+	 gloss = 8, radius = 2, border = 1, panelOp = 96, fonte = "classico"},
+
+	{id = "aeons", nome = "Aeons",
+	 bg = "#051317", panel = "#0F2E36", edge = "#7FD8E0", title = "#C9F5FF", text = "#E3F6F8", muted = "#8DBCC2",
+	 field = "#0A2228", fieldEdge = "#2D6670", accent = "#E8A6F0", accentText = "#1F0A24", rule = "#2D6670",
+	 hp = "#5FD18C", mp = "#6FB8FF", lb = "#F0B35A", xp = "#E8A6F0",
+	 gloss = 18, radius = 8, border = 1, panelOp = 94, fonte = "classico"},
+
+	{id = "blitzball", nome = "Blitzball",
+	 bg = "#0A4C8A", panel = "#E8F6FF", edge = "#1E88E5", title = "#0B3D6E", text = "#10263D", muted = "#4A6888",
+	 field = "#FFFFFF", fieldEdge = "#9BC9EF", accent = "#E89A00", accentText = "#1F1300", rule = "#BFDDF5",
+	 hp = "#2FA866", mp = "#1E88E5", lb = "#F26B1D", xp = "#8A5CD6",
+	 gloss = 20, radius = 12, border = 2, panelOp = 100, fonte = "condensado"},
+
+	{id = "tripletriad", nome = "Triple Triad",
+	 bg = "#1A1410", panel = "#F3EAD7", edge = "#B23A3A", title = "#22367F", text = "#2A2018", muted = "#76674F",
+	 field = "#FFF9EC", fieldEdge = "#C9B48E", accent = "#B23A3A", accentText = "#FFFFFF", rule = "#D6C4A0",
+	 hp = "#4E9A3A", mp = "#2A55B8", lb = "#C4572A", xp = "#7A4C9E",
+	 gloss = 4, radius = 6, border = 2, panelOp = 100, fonte = "classico"},
+
+	{id = "kefka", nome = "Kefka",
+	 bg = "#1B0B22", panel = "#3A1240", edge = "#F5D328", title = "#FF6FAE", text = "#FFF2FA", muted = "#CFA0D1",
+	 field = "#2A0C30", fieldEdge = "#8A3D92", accent = "#F5D328", accentText = "#2A0A20", rule = "#8A3D92",
+	 hp = "#6BE37A", mp = "#4FC3FF", lb = "#FF4F4F", xp = "#F5D328",
+	 gloss = 16, radius = 10, border = 2, panelOp = 100, fonte = "condensado"},
+
+	{id = "sephiroth", nome = "Sephiroth",
+	 bg = "#050506", panel = "#121316", edge = "#C9CED6", title = "#E7ECF2", text = "#DDE1E6", muted = "#8E949D",
+	 field = "#0B0C0E", fieldEdge = "#3A3E45", accent = "#6BE39A", accentText = "#021208", rule = "#2A2D33",
+	 hp = "#6BE39A", mp = "#7AA8E8", lb = "#D9DEE6", xp = "#9C8FD0",
+	 gloss = 4, radius = 0, border = 1, panelOp = 100, fonte = "classico"},
+
+	{id = "bahamut", nome = "Bahamut",
+	 bg = "#07070D", panel = "#171826", edge = "#6A5ACD", title = "#FFD38A", text = "#E8E6F2", muted = "#9894B5",
+	 field = "#0F1019", fieldEdge = "#3A3760", accent = "#FF7A3D", accentText = "#1A0800", rule = "#3A3760",
+	 hp = "#5CC97A", mp = "#6A8CFF", lb = "#FF7A3D", xp = "#A98CF0",
+	 gloss = 10, radius = 4, border = 2, panelOp = 100, fonte = "classico"},
+
+	{id = "ifrit", nome = "Ifrit",
+	 bg = "#120503", panel = "#2B0E08", edge = "#FF6A2A", title = "#FFC36B", text = "#FBE6D8", muted = "#C59A84",
+	 field = "#1C0805", fieldEdge = "#7A2A14", accent = "#FF6A2A", accentText = "#1A0500", rule = "#6B2412",
+	 hp = "#7CCB5A", mp = "#5C9BE6", lb = "#FFB13B", xp = "#D68CE0",
+	 gloss = 14, radius = 4, border = 2, panelOp = 100, fonte = "classico"},
+
+	{id = "cactuar", nome = "Cactuar",
+	 bg = "#D9B878", panel = "#FFF4DC", edge = "#4E9A3A", title = "#2B6620", text = "#33281A", muted = "#7A6650",
+	 field = "#FFFAEE", fieldEdge = "#D8C08C", accent = "#357A26", accentText = "#FFFFFF", rule = "#E6D2A6",
+	 hp = "#3F8A2E", mp = "#3577C8", lb = "#E0732A", xp = "#9460C0",
+	 gloss = 10, radius = 14, border = 1, panelOp = 100, fonte = "condensado"},
+
+	{id = "malboro", nome = "Malboro",
+	 bg = "#10140A", panel = "#2A2F17", edge = "#9DB33A", title = "#E1F08A", text = "#EEF2DA", muted = "#A8AF8B",
+	 field = "#1B200E", fieldEdge = "#535F25", accent = "#C062E0", accentText = "#1A0622", rule = "#535F25",
+	 hp = "#9DCC3A", mp = "#5AA0D8", lb = "#E8A63A", xp = "#C062E0",
+	 gloss = 8, radius = 8, border = 1, panelOp = 100, fonte = "condensado"},
+
+	{id = "goldsaucer", nome = "Gold Saucer",
+	 bg = "#120826", panel = "#261246", edge = "#FFD447", title = "#FFE98A", text = "#F5EEFF", muted = "#BCA8DC",
+	 field = "#1A0C33", fieldEdge = "#5B3A8E", accent = "#FF4FA3", accentText = "#2A0016", rule = "#5B3A8E",
+	 hp = "#5BE38A", mp = "#4FB8FF", lb = "#FFD447", xp = "#FF4FA3",
+	 gloss = 24, radius = 10, border = 2, panelOp = 100, fonte = "condensado"},
+
+	{id = "midgar", nome = "Midgar",
+	 bg = "#0B0C0B", panel = "#1F201E", edge = "#A66A3F", title = "#E8B27A", text = "#E2E3DE", muted = "#959690",
+	 field = "#151614", fieldEdge = "#4A443C", accent = "#D9822B", accentText = "#170A00", rule = "#3E3A33",
+	 hp = "#8FD35A", mp = "#58A6D6", lb = "#D9822B", xp = "#A890D0",
+	 gloss = 4, radius = 1, border = 1, panelOp = 100, fonte = "condensado"},
+
+	{id = "zanarkand", nome = "Zanarkand",
+	 bg = "#05070F", panel = "#10172B", edge = "#FF9F43", title = "#FFD8A8", text = "#E6ECFA", muted = "#909CBC",
+	 field = "#0A1020", fieldEdge = "#33406A", accent = "#4FD1FF", accentText = "#02121A", rule = "#2A3558",
+	 hp = "#5CD68A", mp = "#4FD1FF", lb = "#FF9F43", xp = "#B79CFF",
+	 gloss = 16, radius = 6, border = 1, panelOp = 92, fonte = "classico"},
+
+	{id = "magitek", nome = "Magitek",
+	 bg = "#0D0F12", panel = "#22262C", edge = "#B07D4F", title = "#F0C987", text = "#E8E4DC", muted = "#A09B90",
+	 field = "#16191D", fieldEdge = "#4A4F57", accent = "#E0566B", accentText = "#1A0306", rule = "#3B4048",
+	 hp = "#7CC46A", mp = "#5FA8E0", lb = "#E0566B", xp = "#B48CD8",
+	 gloss = 12, radius = 2, border = 2, panelOp = 100, fonte = "retro"},
+
+	{id = "lunar", nome = "Lua Vermelha",
+	 bg = "#08040A", panel = "#1E0F1A", edge = "#D94A5A", title = "#F6C9D0", text = "#F3E6EA", muted = "#AE8F99",
+	 field = "#140A12", fieldEdge = "#5C2234", accent = "#D94A5A", accentText = "#1A0205", rule = "#4A1C2B",
+	 hp = "#6CCB7A", mp = "#7A9CF0", lb = "#F2A33A", xp = "#C99BE0",
+	 gloss = 10, radius = 5, border = 1, panelOp = 100, fonte = "classico"},
+
 	{id = "retro", nome = "Retrô 16-bit",
 	 bg = "#000000", panel = "#1018A0", edge = "#FFFFFF", title = "#FFFFFF", text = "#FFFFFF", muted = "#B8C0FF",
 	 field = "#000060", fieldEdge = "#8890F0", accent = "#FFFFFF", accentText = "#1018A0", rule = "#8890F0",
@@ -358,14 +466,26 @@ end;
 -- form._ffdTabs = {{label = ctrl, page = ctrl, mark = ctrl, id = "..."}, ...}
 -- --------------------------------------------------------------------
 
+-- primeira cor da lista que se lê bem sobre o fundo (as abas ficam sobre th_bg,
+-- não sobre o painel: em temas claros com fundo escuro o título sumia)
+function FFD.readableOn(bg, ...)
+	local lb = FFD.luminance(bg);
+	for _, c in ipairs({...}) do
+		if c ~= nil and math.abs(FFD.luminance(c) - lb) >= 0.4 then return c; end;
+	end;
+	return lb < 0.5 and "#FFFFFF" or "#000000";
+end;
+
 function FFD.paintTabs(form, t)
 	if form._ffdTabs == nil then return; end;
 	t = t or FFD.themeOf(form._ffdSheet);
 	local active = form._ffdActiveTab;
+	local tabOn = FFD.readableOn(t.bg, t.title, t.accent, t.edge, t.text, t.panel);
+	local tabOff = FFD.mix(tabOn, t.bg, 0.3);
 
 	for _, tab in ipairs(form._ffdTabs) do
 		local on = tab.id == active;
-		set(tab.label, "fontColor", on and t.title or t.muted);
+		set(tab.label, "fontColor", on and tabOn or tabOff);
 		set(tab.mark, "color", t.accent);
 		set(tab.mark, "visible", on);
 	end;

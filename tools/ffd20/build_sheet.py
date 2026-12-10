@@ -53,7 +53,9 @@ THEMES = re.findall(r'\{id = "(\w+)", nome = "([^"]+)",', re.search(r"FFD\.THEME
 FONTS = re.findall(r'\{id = "(\w+)",\s*nome = "([^"]+)",\s*title', THEME_LUA)
 
 # cores do tema padrão (só para a prévia PNG)
-PREVIEW = dict(re.findall(r'(\w+) = "(#[0-9A-Fa-f]{6})"', THEME_LUA.split('{id = "pergaminho"')[0].split('{id = "cristal"')[1]))
+_PV_ID = os.environ.get("FFD_PREVIEW_THEME", "cristal")
+PREVIEW = dict(re.findall(r'(\w+) = "(#[0-9A-Fa-f]{6})"',
+                          re.search(r'\{id = "%s",(.*?)\},' % _PV_ID, THEME_LUA.split("FFD.THEMES = {")[1], re.S).group(1)))
 
 
 def lua_str(s):
@@ -2101,6 +2103,16 @@ def preview(main, path, tab="geral"):
             return ImageFont.load_default()
 
     T = PREVIEW
+
+    def lum(c):
+        c = c.lstrip("#")
+        return (0.2126 * int(c[0:2], 16) + 0.7152 * int(c[2:4], 16) + 0.0722 * int(c[4:6], 16)) / 255
+
+    def tab_on(T):  # igual a FFD.readableOn
+        for k in ("title", "accent", "edge", "text", "panel"):
+            if abs(lum(T[k]) - lum(T["bg"])) >= 0.4:
+                return T[k]
+        return "#FFFFFF" if lum(T["bg"]) < 0.5 else "#000000"
     H_ = main.total_h
     img = Image.new("RGB", (W, H_), T["bg"])
     d = ImageDraw.Draw(img, "RGBA")
@@ -2136,7 +2148,7 @@ def preview(main, path, tab="geral"):
             elif kind == "line":
                 d.line([x, y, x + w, y], fill=hexc(T["rule"]))
             elif kind == "text":
-                col = {"T": T["title"], "C": T["muted"], "V": T["text"], "X": T["text"], "A": T["accent"], "TAB": T["title"]}.get(role, T["text"])
+                col = {"T": T["title"], "C": T["muted"], "V": T["text"], "X": T["text"], "A": T["accent"], "TAB": tab_on(T)}.get(role, T["text"])
                 f_ = font(role, ex.get("size", 12))
                 if text.startswith("{") and text.endswith("}"):
                     text = SAMPLE.get(text[1:-1], "—" if text[1:3] == "c_" else "")
