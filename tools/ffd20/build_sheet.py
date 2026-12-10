@@ -1826,7 +1826,8 @@ def build_main():
 
     f.scripts.append(MAIN_SCRIPT.replace("@W@", str(W)).replace("@H@", str(total_h))
                      .replace("@TABS@", "{\n\t\t" + ",\n\t\t".join(tabs_lua) + "\n\t}"))
-    f.events.append(("onScopeNodeChanged", "self:_ffdAttach();"))
+    # o nó ainda pode estar carregando aqui: só solta o anterior; quem liga é o onNodeReady
+    f.events.append(("onScopeNodeChanged", "self:_ffdDetach();"))
     f.events.append(("onNodeReady", "self:_ffdAttach();"))
     return f
 
@@ -1941,11 +1942,18 @@ local function onRecalc(s)
 	paintState();
 end;
 
+function self:_ffdDetach()
+	if sheet == attached then return; end;
+	if observer ~= nil then observer.enabled = false; observer = nil; end;
+	if attached ~= nil then FFD.offRecalc(attached, onRecalc); end;
+	attached = nil;
+end;
+
+-- chamado no onNodeReady: escrever no NDB antes disso dá "NodeDatabase is still loading"
 function self:_ffdAttach()
 	if sheet == attached then return; end;
 
-	if observer ~= nil then observer.enabled = false; observer = nil; end;
-	if attached ~= nil then FFD.offRecalc(attached, onRecalc); end;
+	self:_ffdDetach();
 	attached = sheet;
 	if sheet == nil then return; end;
 

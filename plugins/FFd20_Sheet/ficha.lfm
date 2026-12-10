@@ -127,11 +127,18 @@ local function onRecalc(s)
 	paintState();
 end;
 
+function self:_ffdDetach()
+	if sheet == attached then return; end;
+	if observer ~= nil then observer.enabled = false; observer = nil; end;
+	if attached ~= nil then FFD.offRecalc(attached, onRecalc); end;
+	attached = nil;
+end;
+
+-- chamado no onNodeReady: escrever no NDB antes disso dá "NodeDatabase is still loading"
 function self:_ffdAttach()
 	if sheet == attached then return; end;
 
-	if observer ~= nil then observer.enabled = false; observer = nil; end;
-	if attached ~= nil then FFD.offRecalc(attached, onRecalc); end;
+	self:_ffdDetach();
 	attached = sheet;
 	if sheet == nil then return; end;
 
@@ -1747,6 +1754,6 @@ end;
         </popup>
       </layout>
     </scrollBox>
-  <event name="onScopeNodeChanged"><![CDATA[self:_ffdAttach();]]></event>
+  <event name="onScopeNodeChanged"><![CDATA[self:_ffdDetach();]]></event>
   <event name="onNodeReady"><![CDATA[self:_ffdAttach();]]></event>
 </form>
