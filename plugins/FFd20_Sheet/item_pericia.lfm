@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Gerado por tools/ffd20/build_sheet.py. Edite o gerador, não este arquivo. -->
+<form name="frmFFPericia" width="508" height="30" theme="dark" margins="{top=2, bottom=2, left=2, right=2}">
+  <script><![CDATA[
+local ROLES = {A = {"zFlag"}, C = {"zC18", "zC22", "zC25"}, CHK = {"zCHK1", "zCHK20", "zCHK21"}, E = {"zE3", "zE5", "zE7", "zE9", "zE24", "zE27"}, F = {"zF2", "zF4", "zF6", "zF8", "zF23", "zF26"}, G = {"zG15"}, K = {"zK10", "zK12"}, KT = {"zKT11", "zKT13"}, P = {"zP14"}, R = {"zR17"}, T = {"zT16"}, V = {"zV19"}, X = {"zTotal"}};
+local SIZES = {zC18 = 11, zC22 = 11, zC25 = 11, zCHK1 = 12, zCHK20 = 12, zCHK21 = 12, zE24 = 13, zE27 = 13, zE3 = 13, zE5 = 13, zE7 = 13, zE9 = 13, zFlag = 12, zKT11 = 12, zKT13 = 12, zT16 = 15, zTotal = 17, zV19 = 12};
+
+require("ffd20.lua"); require("ffd20_calc.lua"); require("ffd20_roll.lua"); require("ffd20_theme.lua");
+local root = nil;
+
+local function attach()
+	if sheet == nil then return; end;
+	local r = NDB.getRoot(sheet);
+	if r == root then return; end;
+	if root ~= nil then FFD.unregisterItemForm(root, self); end;
+	root = r;
+	self._ffdSheet = r;
+	FFD.registerItemForm(r, self, ROLES, SIZES);
+end;
+
+function self:_root() return root or (sheet and NDB.getRoot(sheet)); end;
+
+function self:_ffdListChanged() end;
+
+function self:_remove(what)
+	local node = sheet;
+	if node == nil then return; end;
+	Dialogs.confirmYesNo("Remover " .. what .. "?", function(ok)
+		if ok then NDB.deleteNode(node); end;
+	end);
+end;
+
+function self:_jobMenu(cb, fieldName)
+	if sheet == nil then return; end;
+	local names = FFD.jobNames(self:_root());
+	if #names == 0 then showMessage("Cadastre os jobs na aba Jobs primeiro."); return; end;
+	Dialogs.choose("Origem (job)", names, function(ok, idx, txt)
+		if ok and sheet ~= nil then sheet[fieldName] = names[idx] or txt; end;
+	end);
+end;
+
+function self:_pop(pop, anchor)
+	if sheet == nil then return; end;
+	pop:setNodeObject(sheet);
+	pop:show("bottom", anchor);
+end;
+
+  ]]></script>
+    <checkBox name="zCHK1" left="2" top="4" width="22" height="22" field="classe" text="" fontSize="12" hint="Perícia de classe (+3 com 1 graduação)"/>
+    <rectangle name="zF2" left="26" top="3" width="196" height="24" color="#0F1A55" strokeColor="#5A6BC0" strokeSize="1" xradius="3" yradius="3" cornerType="round" hitTest="false"/>
+    <edit name="zE3" left="29" top="4" width="190" height="22" field="nome" transparent="true" fontSize="13" horzTextAlign="leading" textPrompt="Perícia"/>
+    <rectangle name="zF4" left="226" top="3" width="56" height="24" color="#0F1A55" strokeColor="#5A6BC0" strokeSize="1" xradius="3" yradius="3" cornerType="round" hitTest="false"/>
+    <comboBox name="zE5" left="228" top="4" width="52" height="22" field="atr" items="{&quot;FOR&quot;, &quot;DES&quot;, &quot;CON&quot;, &quot;INT&quot;, &quot;SAB&quot;, &quot;CAR&quot;}" values="{&quot;FOR&quot;, &quot;DES&quot;, &quot;CON&quot;, &quot;INT&quot;, &quot;SAB&quot;, &quot;CAR&quot;}" transparent="true" fontSize="13"/>
+    <rectangle name="zF6" left="286" top="3" width="40" height="24" color="#0F1A55" strokeColor="#5A6BC0" strokeSize="1" xradius="3" yradius="3" cornerType="round" hitTest="false"/>
+    <edit name="zE7" left="289" top="4" width="34" height="22" field="grad" transparent="true" fontSize="13" horzTextAlign="center" type="number" hint="Graduações"/>
+    <rectangle name="zF8" left="330" top="3" width="40" height="24" color="#0F1A55" strokeColor="#5A6BC0" strokeSize="1" xradius="3" yradius="3" cornerType="round" hitTest="false"/>
+    <edit name="zE9" left="333" top="4" width="34" height="22" field="outros" transparent="true" fontSize="13" horzTextAlign="center" type="number" hint="Outros bônus"/>
+    <label name="zTotal" left="374" top="1" width="56" height="28" field="c_totalTxt" fontSize="17" horzTextAlign="center" vertTextAlign="center" textTrimming="character" wordWrap="false" hint="Rolar" hitTest="true" cursor="handPoint">
+      <event name="onClick"><![CDATA[FFD.rollSkill(self:_root(), sheet);]]></event>
+    </label>
+    <label name="zFlag" left="432" top="3" width="16" height="20" text="" fontSize="12" horzTextAlign="center" vertTextAlign="center" textTrimming="character" wordWrap="false" hitTest="false"/>
+    <rectangle name="zK10" left="450" top="3" width="26" height="24" color="#FFFFFF0A" strokeColor="#8C9BE0" strokeSize="1" xradius="3" yradius="3" cornerType="round" cursor="handPoint" hint="Detalhes">
+      <event name="onClick"><![CDATA[self:_pop(self.popPer, self.zTotal);]]></event>
+    </rectangle>
+    <label name="zKT11" left="450" top="3" width="26" height="24" text="…" fontSize="12" horzTextAlign="center" vertTextAlign="center" hitTest="false" wordWrap="false" textTrimming="none"/>
+    <rectangle name="zK12" left="480" top="3" width="24" height="24" color="#FFFFFF0A" strokeColor="#8C9BE0" strokeSize="1" xradius="3" yradius="3" cornerType="round" cursor="handPoint">
+      <event name="onClick"><![CDATA[self:_remove("esta perícia");]]></event>
+    </rectangle>
+    <label name="zKT13" left="480" top="3" width="24" height="24" text="×" fontSize="12" horzTextAlign="center" vertTextAlign="center" hitTest="false" wordWrap="false" textTrimming="none"/>
+    <dataLink fields="{&quot;treinada&quot;, &quot;acp&quot;, &quot;c_bloqueada&quot;}">
+      <event name="onChange"><![CDATA[
+		if sheet == nil then return; end;
+		local t = {};
+		if FFD.B(sheet.treinada) then t[#t + 1] = "†"; end;
+		if FFD.B(sheet.acp) then t[#t + 1] = "•"; end;
+		self.zFlag.text = table.concat(t);
+		self.zFlag.hint = (FFD.B(sheet.treinada) and "Só treinada. " or "") .. (FFD.B(sheet.acp) and "Sofre penalidade de armadura." or "");
+		self.zTotal.opacity = (sheet.c_bloqueada == "1") and 0.4 or 1;]]></event>
+    </dataLink>
+    <popup name="popPer" width="420" height="194" backOpacity="0.35" drawContainer="false">
+      <rectangle name="zP14" left="0" top="0" width="420" height="194" color="#1B2A78" strokeColor="#E8ECF8" strokeSize="2" xradius="6" yradius="6" cornerType="round" hitTest="false"/>
+      <image name="zG15" left="2" top="2" width="416" height="46" src="/images/gloss.png" style="stretch" hitTest="false" opacity="0.18"/>
+      <label name="zT16" left="12" top="6" width="396" height="22" text="Perícia" fontSize="15" fontFamily="Marcellus SC" fontColor="#FFE7A3" textTrimming="none" wordWrap="false" hitTest="false"/>
+      <horzLine name="zR17" left="10" top="30" width="400" strokeColor="#8C9BE0" strokeSize="1"/>
+      <label name="zC18" left="12" top="38" width="200" height="19" text="Detalhamento" fontSize="11" horzTextAlign="leading" vertTextAlign="center" textTrimming="character" wordWrap="false" hitTest="false"/>
+      <label name="zV19" left="12" top="56" width="396" height="36" field="c_detalhe" fontSize="12" horzTextAlign="leading" vertTextAlign="center" wordWrap="true" hitTest="false"/>
+      <checkBox name="zCHK20" left="12" top="96" width="150" height="22" field="treinada" text="Só treinada" fontSize="12"/>
+      <checkBox name="zCHK21" left="170" top="96" width="220" height="22" field="acp" text="Penalidade de armadura" fontSize="12"/>
+      <label name="zC22" left="12" top="126" width="120" height="19" text="Tamanho afeta" fontSize="11" horzTextAlign="leading" vertTextAlign="center" textTrimming="character" wordWrap="false" hitTest="false"/>
+      <rectangle name="zF23" left="132" top="124" width="120" height="24" color="#0F1A55" strokeColor="#5A6BC0" strokeSize="1" xradius="3" yradius="3" cornerType="round" hitTest="false"/>
+      <comboBox name="zE24" left="134" top="125" width="116" height="22" field="tam" items="{&quot;—&quot;, &quot;Voo&quot;, &quot;Furtividade&quot;}" values="{&quot;&quot;, &quot;voo&quot;, &quot;furt&quot;}" transparent="true" fontSize="13"/>
+      <label name="zC25" left="12" top="156" width="120" height="19" text="Nome (inglês)" fontSize="11" horzTextAlign="leading" vertTextAlign="center" textTrimming="character" wordWrap="false" hitTest="false"/>
+      <rectangle name="zF26" left="132" top="154" width="276" height="24" color="#0F1A55" strokeColor="#5A6BC0" strokeSize="1" xradius="3" yradius="3" cornerType="round" hitTest="false"/>
+      <edit name="zE27" left="135" top="155" width="270" height="22" field="en" transparent="true" fontSize="13" horzTextAlign="leading" textPrompt="ex.: Acrobatics"/>
+    </popup>
+  <event name="onScopeNodeChanged"><![CDATA[attach();]]></event>
+  <event name="onNodeReady"><![CDATA[attach();]]></event>
+</form>

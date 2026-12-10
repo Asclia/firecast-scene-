@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Gerado por tools/ffd20/build_sheet.py. Edite o gerador, não este arquivo. -->
+<form name="frmFFArmadura" width="680" height="30" theme="dark" margins="{top=2, bottom=2, left=2, right=2}">
+  <script><![CDATA[
+local ROLES = {CHK = {"zCHK1"}, E = {"zE3", "zE5", "zE7", "zE9", "zE11", "zE13", "zE15", "zE17", "zE19"}, F = {"zF2", "zF4", "zF6", "zF8", "zF10", "zF12", "zF14", "zF16", "zF18"}, K = {"zK20"}, KT = {"zKT21"}};
+local SIZES = {zCHK1 = 12, zE11 = 13, zE13 = 13, zE15 = 13, zE17 = 13, zE19 = 13, zE3 = 13, zE5 = 13, zE7 = 13, zE9 = 13, zKT21 = 13};
+
+require("ffd20.lua"); require("ffd20_calc.lua"); require("ffd20_roll.lua"); require("ffd20_theme.lua");
+local root = nil;
+
+local function attach()
+	if sheet == nil then return; end;
+	local r = NDB.getRoot(sheet);
+	if r == root then return; end;
+	if root ~= nil then FFD.unregisterItemForm(root, self); end;
+	root = r;
+	self._ffdSheet = r;
+	FFD.registerItemForm(r, self, ROLES, SIZES);
+end;
+
+function self:_root() return root or (sheet and NDB.getRoot(sheet)); end;
+
+function self:_ffdListChanged() end;
+
+function self:_remove(what)
+	local node = sheet;
+	if node == nil then return; end;
+	Dialogs.confirmYesNo("Remover " .. what .. "?", function(ok)
+		if ok then NDB.deleteNode(node); end;
+	end);
+end;
+
+function self:_jobMenu(cb, fieldName)
+	if sheet == nil then return; end;
+	local names = FFD.jobNames(self:_root());
+	if #names == 0 then showMessage("Cadastre os jobs na aba Jobs primeiro."); return; end;
+	Dialogs.choose("Origem (job)", names, function(ok, idx, txt)
+		if ok and sheet ~= nil then sheet[fieldName] = names[idx] or txt; end;
+	end);
+end;
+
+function self:_pop(pop, anchor)
+	if sheet == nil then return; end;
+	pop:setNodeObject(sheet);
+	pop:show("bottom", anchor);
+end;
+
+  ]]></script>
+    <checkBox name="zCHK1" left="4" top="4" width="22" height="22" field="equipado" text="" fontSize="12" hint="Equipado"/>
+    <rectangle name="zF2" left="31" top="3" width="168" height="24" color="#0F1A55" strokeColor="#5A6BC0" strokeSize="1" xradius="3" yradius="3" cornerType="round" hitTest="false"/>
+    <edit name="zE3" left="34" top="4" width="162" height="22" field="nome" transparent="true" fontSize="13" horzTextAlign="leading" textPrompt="Armadura / escudo / anel"/>
+    <rectangle name="zF4" left="204" top="3" width="92" height="24" color="#0F1A55" strokeColor="#5A6BC0" strokeSize="1" xradius="3" yradius="3" cornerType="round" hitTest="false"/>
+    <comboBox name="zE5" left="206" top="4" width="88" height="22" field="tipoCA" items="{&quot;armadura&quot;, &quot;escudo&quot;, &quot;natural&quot;, &quot;deflexão&quot;, &quot;esquiva&quot;, &quot;outro&quot;}" values="{&quot;armadura&quot;, &quot;escudo&quot;, &quot;natural&quot;, &quot;deflexão&quot;, &quot;esquiva&quot;, &quot;outro&quot;}" transparent="true" fontSize="13"/>
+    <rectangle name="zF6" left="301" top="3" width="74" height="24" color="#0F1A55" strokeColor="#5A6BC0" strokeSize="1" xradius="3" yradius="3" cornerType="round" hitTest="false"/>
+    <comboBox name="zE7" left="303" top="4" width="70" height="22" field="categoria" items="{&quot;—&quot;, &quot;leve&quot;, &quot;média&quot;, &quot;pesada&quot;, &quot;escudo&quot;}" values="{&quot;&quot;, &quot;leve&quot;, &quot;media&quot;, &quot;pesada&quot;, &quot;escudo&quot;}" transparent="true" fontSize="13"/>
+    <rectangle name="zF8" left="380" top="3" width="36" height="24" color="#0F1A55" strokeColor="#5A6BC0" strokeSize="1" xradius="3" yradius="3" cornerType="round" hitTest="false"/>
+    <edit name="zE9" left="383" top="4" width="30" height="22" field="bonus" transparent="true" fontSize="13" horzTextAlign="center" type="number"/>
+    <rectangle name="zF10" left="421" top="3" width="36" height="24" color="#0F1A55" strokeColor="#5A6BC0" strokeSize="1" xradius="3" yradius="3" cornerType="round" hitTest="false"/>
+    <edit name="zE11" left="424" top="4" width="30" height="22" field="aprim" transparent="true" fontSize="13" horzTextAlign="center" type="number"/>
+    <rectangle name="zF12" left="462" top="3" width="36" height="24" color="#0F1A55" strokeColor="#5A6BC0" strokeSize="1" xradius="3" yradius="3" cornerType="round" hitTest="false"/>
+    <edit name="zE13" left="465" top="4" width="30" height="22" field="maxDes" transparent="true" fontSize="13" horzTextAlign="center" type="number" hint="Des máxima (vazio = sem limite)"/>
+    <rectangle name="zF14" left="503" top="3" width="36" height="24" color="#0F1A55" strokeColor="#5A6BC0" strokeSize="1" xradius="3" yradius="3" cornerType="round" hitTest="false"/>
+    <edit name="zE15" left="506" top="4" width="30" height="22" field="pen" transparent="true" fontSize="13" horzTextAlign="center" type="number" hint="Penalidade de armadura"/>
+    <rectangle name="zF16" left="544" top="3" width="38" height="24" color="#0F1A55" strokeColor="#5A6BC0" strokeSize="1" xradius="3" yradius="3" cornerType="round" hitTest="false"/>
+    <edit name="zE17" left="547" top="4" width="32" height="22" field="falha" transparent="true" fontSize="13" horzTextAlign="center" type="number" hint="Falha de magia (%) — afeta TODAS as magias no FFd20"/>
+    <rectangle name="zF18" left="587" top="3" width="40" height="24" color="#0F1A55" strokeColor="#5A6BC0" strokeSize="1" xradius="3" yradius="3" cornerType="round" hitTest="false"/>
+    <edit name="zE19" left="590" top="4" width="34" height="22" field="peso" transparent="true" fontSize="13" horzTextAlign="center" type="float"/>
+    <rectangle name="zK20" left="652" top="3" width="24" height="24" color="#FFFFFF0A" strokeColor="#8C9BE0" strokeSize="1" xradius="3" yradius="3" cornerType="round" cursor="handPoint">
+      <event name="onClick"><![CDATA[self:_remove("este item");]]></event>
+    </rectangle>
+    <label name="zKT21" left="652" top="3" width="24" height="24" text="×" fontSize="13" horzTextAlign="center" vertTextAlign="center" hitTest="false" wordWrap="false" textTrimming="none"/>
+  <event name="onScopeNodeChanged"><![CDATA[attach();]]></event>
+  <event name="onNodeReady"><![CDATA[attach();]]></event>
+</form>

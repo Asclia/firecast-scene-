@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Gerado por tools/ffd20/build_sheet.py. Edite o gerador, não este arquivo. -->
+<form name="frmFFJob" width="1020" height="70" theme="dark" margins="{top=2, bottom=2, left=2, right=2}">
+  <script><![CDATA[
+local ROLES = {A = {"zA28"}, C = {"zC29", "zC31", "zC33", "zC35", "zC38"}, CHK = {"zCHK7"}, E = {"zE4", "zE6", "zE9", "zE11", "zE13", "zE15", "zE17", "zE19", "zE21", "zE23", "zE25", "zE37", "zE40"}, F = {"zF3", "zF5", "zF8", "zF10", "zF12", "zF14", "zF16", "zF18", "zF20", "zF22", "zF24", "zF36", "zF39"}, K = {"zK26"}, KT = {"zKT27"}, Q = {"zQ1"}, V = {"zV30", "zV32", "zV34"}};
+local SIZES = {zA28 = 12, zC29 = 10, zC31 = 10, zC33 = 10, zC35 = 10, zC38 = 10, zCHK7 = 12, zE11 = 13, zE13 = 13, zE15 = 13, zE17 = 13, zE19 = 13, zE21 = 13, zE23 = 13, zE25 = 13, zE37 = 12, zE4 = 13, zE40 = 12, zE6 = 13, zE9 = 13, zKT27 = 13, zV30 = 12, zV32 = 12, zV34 = 12};
+
+require("ffd20.lua"); require("ffd20_calc.lua"); require("ffd20_roll.lua"); require("ffd20_theme.lua");
+local root = nil;
+
+local function attach()
+	if sheet == nil then return; end;
+	local r = NDB.getRoot(sheet);
+	if r == root then return; end;
+	if root ~= nil then FFD.unregisterItemForm(root, self); end;
+	root = r;
+	self._ffdSheet = r;
+	FFD.registerItemForm(r, self, ROLES, SIZES);
+end;
+
+function self:_root() return root or (sheet and NDB.getRoot(sheet)); end;
+
+function self:_ffdListChanged() end;
+
+function self:_remove(what)
+	local node = sheet;
+	if node == nil then return; end;
+	Dialogs.confirmYesNo("Remover " .. what .. "?", function(ok)
+		if ok then NDB.deleteNode(node); end;
+	end);
+end;
+
+function self:_jobMenu(cb, fieldName)
+	if sheet == nil then return; end;
+	local names = FFD.jobNames(self:_root());
+	if #names == 0 then showMessage("Cadastre os jobs na aba Jobs primeiro."); return; end;
+	Dialogs.choose("Origem (job)", names, function(ok, idx, txt)
+		if ok and sheet ~= nil then sheet[fieldName] = names[idx] or txt; end;
+	end);
+end;
+
+function self:_pop(pop, anchor)
+	if sheet == nil then return; end;
+	pop:setNodeObject(sheet);
+	pop:show("bottom", anchor);
+end;
+
+  ]]></script>
+    <rectangle name="zQ1" left="0" top="0" width="1020" height="68" color="#22307E" strokeColor="#5A6BC0" strokeSize="1" xradius="4" yradius="4" cornerType="round" hitTest="false"/>
+    <rectangle name="zStripe" left="0" top="0" width="6" height="68" color="#888888" strokeSize="0" xradius="2" yradius="2" cornerType="round" hitTest="false"/>
+    <dataLink field="cor">
+      <event name="onChange"><![CDATA[local c = sheet and sheet.cor; if c == nil or c == "" then c = "#00000000"; end; self.zStripe.color = c;]]></event>
+    </dataLink>
+    <colorComboBox name="zCC2" left="12" top="6" width="46" height="24" field="cor" useAlpha="false" hint="Cor do job (usada em magias, habilidades e Limit Breaks)"/>
+    <rectangle name="zF3" left="64" top="6" width="150" height="24" color="#0F1A55" strokeColor="#5A6BC0" strokeSize="1" xradius="3" yradius="3" cornerType="round" hitTest="false"/>
+    <edit name="zE4" left="67" top="7" width="144" height="22" field="nome" transparent="true" fontSize="13" horzTextAlign="leading" textPrompt="Nome do job"/>
+    <rectangle name="zF5" left="220" top="6" width="42" height="24" color="#0F1A55" strokeColor="#5A6BC0" strokeSize="1" xradius="3" yradius="3" cornerType="round" hitTest="false"/>
+    <edit name="zE6" left="223" top="7" width="36" height="22" field="nivel" transparent="true" fontSize="13" horzTextAlign="center" type="number"/>
+    <checkBox name="zCHK7" left="268" top="7" width="64" height="22" field="subjob" text="sub" fontSize="12" hint="Sub job: nível = metade do nível de personagem (mín. 1)"/>
+    <rectangle name="zF8" left="338" top="6" width="78" height="24" color="#0F1A55" strokeColor="#5A6BC0" strokeSize="1" xradius="3" yradius="3" cornerType="round" hitTest="false"/>
+    <comboBox name="zE9" left="340" top="7" width="74" height="22" field="bba" items="{&quot;Total&quot;, &quot;¾&quot;, &quot;½&quot;}" values="{&quot;total&quot;, &quot;34&quot;, &quot;metade&quot;}" transparent="true" fontSize="13"/>
+    <rectangle name="zF10" left="422" top="6" width="58" height="24" color="#0F1A55" strokeColor="#5A6BC0" strokeSize="1" xradius="3" yradius="3" cornerType="round" hitTest="false"/>
+    <comboBox name="zE11" left="424" top="7" width="54" height="22" field="fort" items="{&quot;boa&quot;, &quot;ruim&quot;}" values="{&quot;boa&quot;, &quot;ruim&quot;}" transparent="true" fontSize="13"/>
+    <rectangle name="zF12" left="486" top="6" width="58" height="24" color="#0F1A55" strokeColor="#5A6BC0" strokeSize="1" xradius="3" yradius="3" cornerType="round" hitTest="false"/>
+    <comboBox name="zE13" left="488" top="7" width="54" height="22" field="ref" items="{&quot;boa&quot;, &quot;ruim&quot;}" values="{&quot;boa&quot;, &quot;ruim&quot;}" transparent="true" fontSize="13"/>
+    <rectangle name="zF14" left="550" top="6" width="58" height="24" color="#0F1A55" strokeColor="#5A6BC0" strokeSize="1" xradius="3" yradius="3" cornerType="round" hitTest="false"/>
+    <comboBox name="zE15" left="552" top="7" width="54" height="22" field="von" items="{&quot;boa&quot;, &quot;ruim&quot;}" values="{&quot;boa&quot;, &quot;ruim&quot;}" transparent="true" fontSize="13"/>
+    <rectangle name="zF16" left="614" top="6" width="58" height="24" color="#0F1A55" strokeColor="#5A6BC0" strokeSize="1" xradius="3" yradius="3" cornerType="round" hitTest="false"/>
+    <comboBox name="zE17" left="616" top="7" width="54" height="22" field="dv" items="{&quot;d6&quot;, &quot;d8&quot;, &quot;d10&quot;, &quot;d12&quot;}" values="{&quot;6&quot;, &quot;8&quot;, &quot;10&quot;, &quot;12&quot;}" transparent="true" fontSize="13"/>
+    <rectangle name="zF18" left="678" top="6" width="40" height="24" color="#0F1A55" strokeColor="#5A6BC0" strokeSize="1" xradius="3" yradius="3" cornerType="round" hitTest="false"/>
+    <edit name="zE19" left="681" top="7" width="34" height="22" field="pts" transparent="true" fontSize="13" horzTextAlign="center" type="number" hint="Pontos de perícia por nível (sem Int)"/>
+    <rectangle name="zF20" left="724" top="6" width="110" height="24" color="#0F1A55" strokeColor="#5A6BC0" strokeSize="1" xradius="3" yradius="3" cornerType="round" hitTest="false"/>
+    <comboBox name="zE21" left="726" top="7" width="106" height="22" field="conj" items="{&quot;—&quot;, &quot;Completa (9º)&quot;, &quot;Parcial (6º)&quot;, &quot;Menor (4º)&quot;}" values="{&quot;nenhum&quot;, &quot;completo&quot;, &quot;seis&quot;, &quot;quatro&quot;}" transparent="true" fontSize="13"/>
+    <rectangle name="zF22" left="840" top="6" width="58" height="24" color="#0F1A55" strokeColor="#5A6BC0" strokeSize="1" xradius="3" yradius="3" cornerType="round" hitTest="false"/>
+    <comboBox name="zE23" left="842" top="7" width="54" height="22" field="atrConj" items="{&quot;INT&quot;, &quot;SAB&quot;, &quot;CAR&quot;}" values="{&quot;INT&quot;, &quot;SAB&quot;, &quot;CAR&quot;}" transparent="true" fontSize="13"/>
+    <rectangle name="zF24" left="904" top="6" width="52" height="24" color="#0F1A55" strokeColor="#5A6BC0" strokeSize="1" xradius="3" yradius="3" cornerType="round" hitTest="false"/>
+    <edit name="zE25" left="907" top="7" width="46" height="22" field="mpTabela" transparent="true" fontSize="13" horzTextAlign="center" type="number" hint="MP da tabela da classe no nível atual"/>
+    <rectangle name="zK26" left="990" top="6" width="24" height="24" color="#FFFFFF0A" strokeColor="#8C9BE0" strokeSize="1" xradius="3" yradius="3" cornerType="round" cursor="handPoint" hint="Remover">
+      <event name="onClick"><![CDATA[self:_remove("este job");]]></event>
+    </rectangle>
+    <label name="zKT27" left="990" top="6" width="24" height="24" text="×" fontSize="13" horzTextAlign="center" vertTextAlign="center" hitTest="false" wordWrap="false" textTrimming="none"/>
+    <label name="zA28" left="12" top="38" width="470" height="20" field="c_info" fontSize="12" horzTextAlign="leading" vertTextAlign="center" textTrimming="character" wordWrap="false" hitTest="false"/>
+    <label name="zC29" left="490" top="38" width="40" height="18" text="TR" fontSize="10" horzTextAlign="trailing" vertTextAlign="center" textTrimming="character" wordWrap="false" hitTest="false"/>
+    <label name="zV30" left="534" top="38" width="110" height="20" field="c_tr" fontSize="12" horzTextAlign="leading" vertTextAlign="center" textTrimming="character" wordWrap="false" hitTest="false"/>
+    <label name="zC31" left="646" top="38" width="30" height="18" text="PV" fontSize="10" horzTextAlign="trailing" vertTextAlign="center" textTrimming="character" wordWrap="false" hitTest="false"/>
+    <label name="zV32" left="680" top="38" width="40" height="20" field="c_pv" fontSize="12" horzTextAlign="leading" vertTextAlign="center" textTrimming="character" wordWrap="false" hitTest="false"/>
+    <label name="zC33" left="722" top="38" width="30" height="18" text="MP" fontSize="10" horzTextAlign="trailing" vertTextAlign="center" textTrimming="character" wordWrap="false" hitTest="false"/>
+    <label name="zV34" left="756" top="38" width="40" height="20" field="c_mp" fontSize="12" horzTextAlign="leading" vertTextAlign="center" textTrimming="character" wordWrap="false" hitTest="false"/>
+    <label name="zC35" left="798" top="38" width="82" height="18" text="magia máx." fontSize="10" horzTextAlign="trailing" vertTextAlign="center" textTrimming="character" wordWrap="false" hitTest="false"/>
+    <rectangle name="zF36" left="884" top="38" width="36" height="22" color="#0F1A55" strokeColor="#5A6BC0" strokeSize="1" xradius="3" yradius="3" cornerType="round" hitTest="false"/>
+    <edit name="zE37" left="887" top="39" width="30" height="20" field="nvMagiaManual" transparent="true" fontSize="12" horzTextAlign="center" type="number" hint="Sobrescreve o nível máximo de magia (deixe vazio para automático)"/>
+    <label name="zC38" left="922" top="38" width="52" height="18" text="PV rol." fontSize="10" horzTextAlign="trailing" vertTextAlign="center" textTrimming="character" wordWrap="false" hitTest="false"/>
+    <rectangle name="zF39" left="976" top="38" width="38" height="22" color="#0F1A55" strokeColor="#5A6BC0" strokeSize="1" xradius="3" yradius="3" cornerType="round" hitTest="false"/>
+    <edit name="zE40" left="979" top="39" width="32" height="20" field="pvRolados" transparent="true" fontSize="12" horzTextAlign="center" type="number" hint="Soma dos PV rolados depois do 1º nível (modo 'rolado')"/>
+  <event name="onScopeNodeChanged"><![CDATA[attach();]]></event>
+  <event name="onNodeReady"><![CDATA[attach();]]></event>
+</form>

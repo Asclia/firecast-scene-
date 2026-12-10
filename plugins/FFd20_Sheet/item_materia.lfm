@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Gerado por tools/ffd20/build_sheet.py. Edite o gerador, não este arquivo. -->
+<form name="frmFFMateria" width="334" height="92" theme="dark" margins="{top=2, bottom=2, left=2, right=2}">
+  <script><![CDATA[
+local ROLES = {C = {"zC6", "zC9"}, E = {"zE3", "zE5", "zE8", "zE11", "zE13", "zE15"}, F = {"zF2", "zF4", "zF7", "zF10", "zF12", "zF14"}, K = {"zK18"}, KT = {"zKT19"}, Q = {"zQ1"}, TRK = {"zTRK16"}, XP = {"zXP17"}};
+local SIZES = {zC6 = 10, zC9 = 10, zE11 = 12, zE13 = 12, zE15 = 12, zE3 = 13, zE5 = 13, zE8 = 12, zKT19 = 13};
+
+require("ffd20.lua"); require("ffd20_calc.lua"); require("ffd20_roll.lua"); require("ffd20_theme.lua");
+local root = nil;
+
+local function attach()
+	if sheet == nil then return; end;
+	local r = NDB.getRoot(sheet);
+	if r == root then return; end;
+	if root ~= nil then FFD.unregisterItemForm(root, self); end;
+	root = r;
+	self._ffdSheet = r;
+	FFD.registerItemForm(r, self, ROLES, SIZES);
+end;
+
+function self:_root() return root or (sheet and NDB.getRoot(sheet)); end;
+
+function self:_ffdListChanged() end;
+
+function self:_remove(what)
+	local node = sheet;
+	if node == nil then return; end;
+	Dialogs.confirmYesNo("Remover " .. what .. "?", function(ok)
+		if ok then NDB.deleteNode(node); end;
+	end);
+end;
+
+function self:_jobMenu(cb, fieldName)
+	if sheet == nil then return; end;
+	local names = FFD.jobNames(self:_root());
+	if #names == 0 then showMessage("Cadastre os jobs na aba Jobs primeiro."); return; end;
+	Dialogs.choose("Origem (job)", names, function(ok, idx, txt)
+		if ok and sheet ~= nil then sheet[fieldName] = names[idx] or txt; end;
+	end);
+end;
+
+function self:_pop(pop, anchor)
+	if sheet == nil then return; end;
+	pop:setNodeObject(sheet);
+	pop:show("bottom", anchor);
+end;
+
+  ]]></script>
+    <rectangle name="zQ1" left="0" top="0" width="334" height="90" color="#22307E" strokeColor="#5A6BC0" strokeSize="1" xradius="4" yradius="4" cornerType="round" hitTest="false"/>
+    <rectangle name="zStripe" left="6" top="8" width="10" height="74" color="#888888" strokeSize="0" xradius="2" yradius="2" cornerType="round" hitTest="false"/>
+    <dataLink field="c_cor">
+      <event name="onChange"><![CDATA[local c = sheet and sheet.c_cor; if c == nil or c == "" then c = "#00000000"; end; self.zStripe.color = c;]]></event>
+    </dataLink>
+    <rectangle name="zF2" left="24" top="6" width="196" height="24" color="#0F1A55" strokeColor="#5A6BC0" strokeSize="1" xradius="3" yradius="3" cornerType="round" hitTest="false"/>
+    <edit name="zE3" left="27" top="7" width="190" height="22" field="nome" transparent="true" fontSize="13" horzTextAlign="leading" textPrompt="Matéria"/>
+    <rectangle name="zF4" left="224" top="6" width="106" height="24" color="#0F1A55" strokeColor="#5A6BC0" strokeSize="1" xradius="3" yradius="3" cornerType="round" hitTest="false"/>
+    <comboBox name="zE5" left="226" top="7" width="102" height="22" field="tipo" items="{&quot;Magia&quot;, &quot;Comando&quot;, &quot;Suporte&quot;, &quot;Independente&quot;, &quot;Invocação&quot;}" values="{&quot;magia&quot;, &quot;comando&quot;, &quot;suporte&quot;, &quot;independente&quot;, &quot;invocacao&quot;}" transparent="true" fontSize="13"/>
+    <label name="zC6" left="24" top="36" width="40" height="18" text="Nível" fontSize="10" horzTextAlign="leading" vertTextAlign="center" textTrimming="character" wordWrap="false" hitTest="false"/>
+    <rectangle name="zF7" left="64" top="34" width="36" height="22" color="#0F1A55" strokeColor="#5A6BC0" strokeSize="1" xradius="3" yradius="3" cornerType="round" hitTest="false"/>
+    <edit name="zE8" left="67" top="35" width="30" height="20" field="nivel" transparent="true" fontSize="12" horzTextAlign="center" type="number"/>
+    <label name="zC9" left="104" top="36" width="70" height="18" text="Equipada em" fontSize="10" horzTextAlign="leading" vertTextAlign="center" textTrimming="character" wordWrap="false" hitTest="false"/>
+    <rectangle name="zF10" left="176" top="34" width="154" height="22" color="#0F1A55" strokeColor="#5A6BC0" strokeSize="1" xradius="3" yradius="3" cornerType="round" hitTest="false"/>
+    <edit name="zE11" left="179" top="35" width="148" height="20" field="equipadaEm" transparent="true" fontSize="12" horzTextAlign="leading" textPrompt="arma / armadura"/>
+    <rectangle name="zF12" left="24" top="62" width="70" height="22" color="#0F1A55" strokeColor="#5A6BC0" strokeSize="1" xradius="3" yradius="3" cornerType="round" hitTest="false"/>
+    <edit name="zE13" left="27" top="63" width="64" height="20" field="ap" transparent="true" fontSize="12" horzTextAlign="center" type="number" hint="AP atual"/>
+    <rectangle name="zF14" left="98" top="62" width="70" height="22" color="#0F1A55" strokeColor="#5A6BC0" strokeSize="1" xradius="3" yradius="3" cornerType="round" hitTest="false"/>
+    <edit name="zE15" left="101" top="63" width="64" height="20" field="apMax" transparent="true" fontSize="12" horzTextAlign="center" type="number" hint="AP para o próximo nível"/>
+    <rectangle name="zTRK16" left="172" top="66" width="126" height="14" color="#0A1240" strokeColor="#5A6BC0" strokeSize="1" xradius="2" yradius="2" cornerType="round" hitTest="false"/>
+    <progressBar name="zXP17" left="174" top="68" width="122" height="10" field="c_apBarra" fieldMax="c_apBarraMax" color="#4CC46B" colorMode="hl" mouseGlow="false" hitTest="false"/>
+    <rectangle name="zK18" left="302" top="60" width="28" height="24" color="#FFFFFF0A" strokeColor="#8C9BE0" strokeSize="1" xradius="3" yradius="3" cornerType="round" cursor="handPoint">
+      <event name="onClick"><![CDATA[self:_remove("esta matéria");]]></event>
+    </rectangle>
+    <label name="zKT19" left="302" top="60" width="28" height="24" text="×" fontSize="13" horzTextAlign="center" vertTextAlign="center" hitTest="false" wordWrap="false" textTrimming="none"/>
+  <event name="onScopeNodeChanged"><![CDATA[attach();]]></event>
+  <event name="onNodeReady"><![CDATA[attach();]]></event>
+</form>

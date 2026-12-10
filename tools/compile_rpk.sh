@@ -46,7 +46,8 @@ rm -rf "$BUILD" "$OUT"
 mkdir -p "$BUILD" "$OUT"
 FAILED=()
 
-for P in "$REPO"/plugins/SceneSuite_*; do
+for P in "$REPO"/plugins/*/; do
+  P="${P%/}"
   N="$(basename "$P")"
   rsync -a --exclude sdk --exclude output "$P/" "$BUILD/$N/"
   cd "$BUILD/$N"

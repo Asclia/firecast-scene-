@@ -1,0 +1,133 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Gerado por tools/ffd20/build_sheet.py. Edite o gerador, não este arquivo. -->
+<form name="frmFFMagia" width="1020" height="32" theme="dark" margins="{top=2, bottom=2, left=2, right=2}">
+  <script><![CDATA[
+local ROLES = {A = {"zA13"}, B = {"zB19"}, BT = {"zBT20"}, C = {"zC28", "zC31", "zC34", "zC37", "zC40", "zC44", "zC47", "zC52", "zC55", "zC58", "zC61"}, CHK = {"zCHK43"}, E = {"zE3", "zE5", "zE7", "zE12", "zE15", "zE18", "zE30", "zE33", "zE36", "zE39", "zE42", "zE46", "zE49", "zE51", "zE54", "zE57", "zE60", "zE63"}, F = {"zF2", "zF4", "zF6", "zF11", "zF14", "zF17", "zF29", "zF32", "zF35", "zF38", "zF41", "zF45", "zF48", "zF50", "zF53", "zF56", "zF59", "zF62"}, G = {"zG25"}, ICO = {"zICO10"}, K = {"zK8", "zMore", "zK22"}, KT = {"zKT9", "zKT21", "zKT23"}, P = {"zP24"}, Q = {"zQ1"}, R = {"zR27"}, T = {"zT26"}, V = {"zV16"}};
+local SIZES = {zA13 = 13, zBT20 = 13, zC28 = 11, zC31 = 11, zC34 = 11, zC37 = 11, zC40 = 11, zC44 = 11, zC47 = 11, zC52 = 11, zC55 = 11, zC58 = 11, zC61 = 11, zCHK43 = 12, zE12 = 13, zE15 = 13, zE18 = 13, zE3 = 13, zE30 = 13, zE33 = 13, zE36 = 13, zE39 = 13, zE42 = 13, zE46 = 13, zE49 = 13, zE5 = 13, zE51 = 13, zE54 = 13, zE57 = 13, zE60 = 13, zE63 = 13, zE7 = 13, zKT21 = 13, zKT23 = 13, zKT9 = 11, zT26 = 15, zV16 = 13};
+
+require("ffd20.lua"); require("ffd20_calc.lua"); require("ffd20_roll.lua"); require("ffd20_theme.lua");
+local root = nil;
+
+local function attach()
+	if sheet == nil then return; end;
+	local r = NDB.getRoot(sheet);
+	if r == root then return; end;
+	if root ~= nil then FFD.unregisterItemForm(root, self); end;
+	root = r;
+	self._ffdSheet = r;
+	FFD.registerItemForm(r, self, ROLES, SIZES);
+end;
+
+function self:_root() return root or (sheet and NDB.getRoot(sheet)); end;
+
+function self:_ffdListChanged() end;
+
+function self:_remove(what)
+	local node = sheet;
+	if node == nil then return; end;
+	Dialogs.confirmYesNo("Remover " .. what .. "?", function(ok)
+		if ok then NDB.deleteNode(node); end;
+	end);
+end;
+
+function self:_jobMenu(cb, fieldName)
+	if sheet == nil then return; end;
+	local names = FFD.jobNames(self:_root());
+	if #names == 0 then showMessage("Cadastre os jobs na aba Jobs primeiro."); return; end;
+	Dialogs.choose("Origem (job)", names, function(ok, idx, txt)
+		if ok and sheet ~= nil then sheet[fieldName] = names[idx] or txt; end;
+	end);
+end;
+
+function self:_pop(pop, anchor)
+	if sheet == nil then return; end;
+	pop:setNodeObject(sheet);
+	pop:show("bottom", anchor);
+end;
+
+  ]]></script>
+    <rectangle name="zQ1" left="0" top="0" width="1020" height="30" color="#22307E" strokeColor="#5A6BC0" strokeSize="1" xradius="4" yradius="4" cornerType="round" hitTest="false"/>
+    <rectangle name="zStripe" left="0" top="0" width="6" height="30" color="#888888" strokeSize="0" xradius="2" yradius="2" cornerType="round" hitTest="false"/>
+    <dataLink field="c_cor">
+      <event name="onChange"><![CDATA[local c = sheet and sheet.c_cor; if c == nil or c == "" then c = "#00000000"; end; self.zStripe.color = c;]]></event>
+    </dataLink>
+    <rectangle name="zF2" left="12" top="3" width="36" height="24" color="#0F1A55" strokeColor="#5A6BC0" strokeSize="1" xradius="3" yradius="3" cornerType="round" hitTest="false"/>
+    <edit name="zE3" left="15" top="4" width="30" height="22" field="nivel" transparent="true" fontSize="13" horzTextAlign="center" type="number"/>
+    <rectangle name="zF4" left="54" top="3" width="200" height="24" color="#0F1A55" strokeColor="#5A6BC0" strokeSize="1" xradius="3" yradius="3" cornerType="round" hitTest="false"/>
+    <edit name="zE5" left="57" top="4" width="194" height="22" field="nome" transparent="true" fontSize="13" horzTextAlign="leading" textPrompt="Nome da magia"/>
+    <rectangle name="zF6" left="260" top="3" width="108" height="24" color="#0F1A55" strokeColor="#5A6BC0" strokeSize="1" xradius="3" yradius="3" cornerType="round" hitTest="false"/>
+    <edit name="zE7" left="263" top="4" width="102" height="22" field="origem" transparent="true" fontSize="13" horzTextAlign="leading" textPrompt="origem"/>
+    <rectangle name="zK8" left="370" top="3" width="20" height="24" color="#FFFFFF0A" strokeColor="#8C9BE0" strokeSize="1" xradius="3" yradius="3" cornerType="round" cursor="handPoint" hint="Escolher entre os jobs">
+      <event name="onClick"><![CDATA[self:_jobMenu(nil, 'origem');]]></event>
+    </rectangle>
+    <label name="zKT9" left="370" top="3" width="20" height="24" text="" fontSize="11" horzTextAlign="center" vertTextAlign="center" hitTest="false" wordWrap="false" textTrimming="none"/>
+    <path name="zICO10" left="375" top="12" width="10" height="6" data="M 0 0 L 10 0 L 5 6 Z" mode="fit" color="#F4F6FF" hitTest="false"/>
+    <rectangle name="zEl" left="396" top="6" width="4" height="18" color="#888888" strokeSize="0" xradius="2" yradius="2" cornerType="round" hitTest="false"/>
+    <dataLink field="c_elCor">
+      <event name="onChange"><![CDATA[local c = sheet and sheet.c_elCor; if c == nil or c == "" then c = "#00000000"; end; self.zEl.color = c;]]></event>
+    </dataLink>
+    <rectangle name="zF11" left="402" top="3" width="104" height="24" color="#0F1A55" strokeColor="#5A6BC0" strokeSize="1" xradius="3" yradius="3" cornerType="round" hitTest="false"/>
+    <comboBox name="zE12" left="404" top="4" width="100" height="22" field="elemento" items="{&quot;—&quot;, &quot;Fogo&quot;, &quot;Gelo&quot;, &quot;Vento&quot;, &quot;Terra&quot;, &quot;Raio&quot;, &quot;Água&quot;, &quot;Sagrado&quot;, &quot;Sombra&quot;, &quot;Não-elemental&quot;}" values="{&quot;&quot;, &quot;fogo&quot;, &quot;gelo&quot;, &quot;vento&quot;, &quot;terra&quot;, &quot;raio&quot;, &quot;agua&quot;, &quot;sagrado&quot;, &quot;sombra&quot;, &quot;nao&quot;}" transparent="true" fontSize="13"/>
+    <label name="zA13" left="512" top="3" width="56" height="24" field="c_custoTxt" fontSize="13" horzTextAlign="center" vertTextAlign="center" textTrimming="character" wordWrap="false" hitTest="false"/>
+    <rectangle name="zF14" left="574" top="3" width="40" height="24" color="#0F1A55" strokeColor="#5A6BC0" strokeSize="1" xradius="3" yradius="3" cornerType="round" hitTest="false"/>
+    <edit name="zE15" left="577" top="4" width="34" height="22" field="mpExtra" transparent="true" fontSize="13" horzTextAlign="center" type="number" hint="MP extra (metamagia/feats). Limitado ao maior nível de magia."/>
+    <label name="zV16" left="620" top="3" width="56" height="24" field="c_cdTxt" fontSize="13" horzTextAlign="center" vertTextAlign="center" textTrimming="character" wordWrap="false" hitTest="false"/>
+    <rectangle name="zF17" left="682" top="3" width="150" height="24" color="#0F1A55" strokeColor="#5A6BC0" strokeSize="1" xradius="3" yradius="3" cornerType="round" hitTest="false"/>
+    <edit name="zE18" left="685" top="4" width="144" height="22" field="resistencia" transparent="true" fontSize="13" horzTextAlign="leading" textPrompt="Von anula / nenhuma"/>
+    <rectangle name="zB19" left="838" top="3" width="90" height="24" color="#F2C14E" strokeColor="#F2C14E" strokeSize="1" xradius="3" yradius="3" cornerType="round" cursor="handPoint">
+      <event name="onClick"><![CDATA[FFD.castSpell(self:_root(), sheet);]]></event>
+    </rectangle>
+    <label name="zBT20" left="838" top="3" width="90" height="24" text="Conjurar" fontSize="13" horzTextAlign="center" vertTextAlign="center" hitTest="false" wordWrap="false" textTrimming="none"/>
+    <rectangle name="zMore" left="962" top="3" width="26" height="24" color="#FFFFFF0A" strokeColor="#8C9BE0" strokeSize="1" xradius="3" yradius="3" cornerType="round" cursor="handPoint" hint="Detalhes">
+      <event name="onClick"><![CDATA[self:_pop(self.popMag, self.zMore);]]></event>
+    </rectangle>
+    <label name="zKT21" left="962" top="3" width="26" height="24" text="…" fontSize="13" horzTextAlign="center" vertTextAlign="center" hitTest="false" wordWrap="false" textTrimming="none"/>
+    <rectangle name="zK22" left="990" top="3" width="24" height="24" color="#FFFFFF0A" strokeColor="#8C9BE0" strokeSize="1" xradius="3" yradius="3" cornerType="round" cursor="handPoint">
+      <event name="onClick"><![CDATA[self:_remove("esta magia");]]></event>
+    </rectangle>
+    <label name="zKT23" left="990" top="3" width="24" height="24" text="×" fontSize="13" horzTextAlign="center" vertTextAlign="center" hitTest="false" wordWrap="false" textTrimming="none"/>
+    <popup name="popMag" width="574" height="350" backOpacity="0.35" drawContainer="false">
+      <rectangle name="zP24" left="0" top="0" width="574" height="350" color="#1B2A78" strokeColor="#E8ECF8" strokeSize="2" xradius="6" yradius="6" cornerType="round" hitTest="false"/>
+      <image name="zG25" left="2" top="2" width="570" height="46" src="/images/gloss.png" style="stretch" hitTest="false" opacity="0.18"/>
+      <label name="zT26" left="12" top="6" width="550" height="22" text="Magia" fontSize="15" fontFamily="Marcellus SC" fontColor="#FFE7A3" textTrimming="none" wordWrap="false" hitTest="false"/>
+      <horzLine name="zR27" left="10" top="30" width="554" strokeColor="#8C9BE0" strokeSize="1"/>
+      <label name="zC28" left="12" top="40" width="90" height="19" text="Escola" fontSize="11" horzTextAlign="leading" vertTextAlign="center" textTrimming="character" wordWrap="false" hitTest="false"/>
+      <rectangle name="zF29" left="100" top="38" width="200" height="24" color="#0F1A55" strokeColor="#5A6BC0" strokeSize="1" xradius="3" yradius="3" cornerType="round" hitTest="false"/>
+      <edit name="zE30" left="103" top="39" width="194" height="22" field="escola" transparent="true" fontSize="13" horzTextAlign="leading"/>
+      <label name="zC31" left="12" top="70" width="90" height="19" text="Tempo" fontSize="11" horzTextAlign="leading" vertTextAlign="center" textTrimming="character" wordWrap="false" hitTest="false"/>
+      <rectangle name="zF32" left="100" top="68" width="200" height="24" color="#0F1A55" strokeColor="#5A6BC0" strokeSize="1" xradius="3" yradius="3" cornerType="round" hitTest="false"/>
+      <edit name="zE33" left="103" top="69" width="194" height="22" field="tempo" transparent="true" fontSize="13" horzTextAlign="leading"/>
+      <label name="zC34" left="12" top="100" width="90" height="19" text="Alcance" fontSize="11" horzTextAlign="leading" vertTextAlign="center" textTrimming="character" wordWrap="false" hitTest="false"/>
+      <rectangle name="zF35" left="100" top="98" width="200" height="24" color="#0F1A55" strokeColor="#5A6BC0" strokeSize="1" xradius="3" yradius="3" cornerType="round" hitTest="false"/>
+      <edit name="zE36" left="103" top="99" width="194" height="22" field="alcance" transparent="true" fontSize="13" horzTextAlign="leading"/>
+      <label name="zC37" left="12" top="130" width="90" height="19" text="Alvo / área" fontSize="11" horzTextAlign="leading" vertTextAlign="center" textTrimming="character" wordWrap="false" hitTest="false"/>
+      <rectangle name="zF38" left="100" top="128" width="200" height="24" color="#0F1A55" strokeColor="#5A6BC0" strokeSize="1" xradius="3" yradius="3" cornerType="round" hitTest="false"/>
+      <edit name="zE39" left="103" top="129" width="194" height="22" field="alvo" transparent="true" fontSize="13" horzTextAlign="leading"/>
+      <label name="zC40" left="12" top="160" width="90" height="19" text="Duração" fontSize="11" horzTextAlign="leading" vertTextAlign="center" textTrimming="character" wordWrap="false" hitTest="false"/>
+      <rectangle name="zF41" left="100" top="158" width="200" height="24" color="#0F1A55" strokeColor="#5A6BC0" strokeSize="1" xradius="3" yradius="3" cornerType="round" hitTest="false"/>
+      <edit name="zE42" left="103" top="159" width="194" height="22" field="duracao" transparent="true" fontSize="13" horzTextAlign="leading"/>
+      <checkBox name="zCHK43" left="12" top="192" width="200" height="22" field="rm" text="Resistência à magia" fontSize="12"/>
+      <label name="zC44" left="320" top="40" width="110" height="19" text="Ataque" fontSize="11" horzTextAlign="leading" vertTextAlign="center" textTrimming="character" wordWrap="false" hitTest="false"/>
+      <rectangle name="zF45" left="430" top="38" width="130" height="24" color="#0F1A55" strokeColor="#5A6BC0" strokeSize="1" xradius="3" yradius="3" cornerType="round" hitTest="false"/>
+      <comboBox name="zE46" left="432" top="39" width="126" height="22" field="ataque" items="{&quot;nenhum&quot;, &quot;toque&quot;, &quot;toque à dist.&quot;, &quot;raio&quot;}" values="{&quot;&quot;, &quot;toque&quot;, &quot;toqueDist&quot;, &quot;raio&quot;}" transparent="true" fontSize="13"/>
+      <label name="zC47" left="320" top="70" width="110" height="19" text="Dano / cura" fontSize="11" horzTextAlign="leading" vertTextAlign="center" textTrimming="character" wordWrap="false" hitTest="false"/>
+      <rectangle name="zF48" left="430" top="68" width="80" height="24" color="#0F1A55" strokeColor="#5A6BC0" strokeSize="1" xradius="3" yradius="3" cornerType="round" hitTest="false"/>
+      <edit name="zE49" left="433" top="69" width="74" height="22" field="dano" transparent="true" fontSize="13" horzTextAlign="center" textPrompt="3d6"/>
+      <rectangle name="zF50" left="514" top="68" width="46" height="24" color="#0F1A55" strokeColor="#5A6BC0" strokeSize="1" xradius="3" yradius="3" cornerType="round" hitTest="false"/>
+      <comboBox name="zE51" left="516" top="69" width="42" height="22" field="danoTipo" items="{&quot;dano&quot;, &quot;cura&quot;}" values="{&quot;dano&quot;, &quot;cura&quot;}" transparent="true" fontSize="13"/>
+      <label name="zC52" left="320" top="100" width="110" height="19" text="Custo manual" fontSize="11" horzTextAlign="leading" vertTextAlign="center" textTrimming="character" wordWrap="false" hitTest="false"/>
+      <rectangle name="zF53" left="430" top="98" width="50" height="24" color="#0F1A55" strokeColor="#5A6BC0" strokeSize="1" xradius="3" yradius="3" cornerType="round" hitTest="false"/>
+      <edit name="zE54" left="433" top="99" width="44" height="22" field="custoManual" transparent="true" fontSize="13" horzTextAlign="center" type="number" hint="Sobrescreve o custo calculado"/>
+      <label name="zC55" left="320" top="130" width="110" height="19" text="CD outros" fontSize="11" horzTextAlign="leading" vertTextAlign="center" textTrimming="character" wordWrap="false" hitTest="false"/>
+      <rectangle name="zF56" left="430" top="128" width="50" height="24" color="#0F1A55" strokeColor="#5A6BC0" strokeSize="1" xradius="3" yradius="3" cornerType="round" hitTest="false"/>
+      <edit name="zE57" left="433" top="129" width="44" height="22" field="cdOutros" transparent="true" fontSize="13" horzTextAlign="center" type="number"/>
+      <label name="zC58" left="320" top="160" width="110" height="19" text="Ataque outros" fontSize="11" horzTextAlign="leading" vertTextAlign="center" textTrimming="character" wordWrap="false" hitTest="false"/>
+      <rectangle name="zF59" left="430" top="158" width="50" height="24" color="#0F1A55" strokeColor="#5A6BC0" strokeSize="1" xradius="3" yradius="3" cornerType="round" hitTest="false"/>
+      <edit name="zE60" left="433" top="159" width="44" height="22" field="atqOutros" transparent="true" fontSize="13" horzTextAlign="center" type="number"/>
+      <label name="zC61" left="12" top="222" width="200" height="19" text="Efeito (vai para o chat)" fontSize="11" horzTextAlign="leading" vertTextAlign="center" textTrimming="character" wordWrap="false" hitTest="false"/>
+      <rectangle name="zF62" left="12" top="240" width="548" height="96" color="#0F1A55" strokeColor="#5A6BC0" strokeSize="1" xradius="3" yradius="3" cornerType="round" hitTest="false"/>
+      <textEditor name="zE63" left="15" top="243" width="542" height="90" field="efeito" transparent="true" fontSize="13"/>
+    </popup>
+  <event name="onScopeNodeChanged"><![CDATA[attach();]]></event>
+  <event name="onNodeReady"><![CDATA[attach();]]></event>
+</form>

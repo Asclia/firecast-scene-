@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Gerado por tools/ffd20/build_sheet.py. Edite o gerador, não este arquivo. -->
+<form name="frmFFCompanheiro" width="508" height="150" theme="dark" margins="{top=2, bottom=2, left=2, right=2}">
+  <script><![CDATA[
+local ROLES = {C = {"zC8", "zC11", "zC14", "zC17", "zC20", "zC23"}, E = {"zE3", "zE5", "zE10", "zE13", "zE16", "zE19", "zE22", "zE25", "zE27"}, F = {"zF2", "zF4", "zF9", "zF12", "zF15", "zF18", "zF21", "zF24", "zF26"}, K = {"zK6"}, KT = {"zKT7"}, Q = {"zQ1"}};
+local SIZES = {zC11 = 10, zC14 = 10, zC17 = 10, zC20 = 10, zC23 = 10, zC8 = 10, zE10 = 12, zE13 = 12, zE16 = 12, zE19 = 12, zE22 = 12, zE25 = 12, zE27 = 12, zE3 = 13, zE5 = 13, zKT7 = 13};
+
+require("ffd20.lua"); require("ffd20_calc.lua"); require("ffd20_roll.lua"); require("ffd20_theme.lua");
+local root = nil;
+
+local function attach()
+	if sheet == nil then return; end;
+	local r = NDB.getRoot(sheet);
+	if r == root then return; end;
+	if root ~= nil then FFD.unregisterItemForm(root, self); end;
+	root = r;
+	self._ffdSheet = r;
+	FFD.registerItemForm(r, self, ROLES, SIZES);
+end;
+
+function self:_root() return root or (sheet and NDB.getRoot(sheet)); end;
+
+function self:_ffdListChanged() end;
+
+function self:_remove(what)
+	local node = sheet;
+	if node == nil then return; end;
+	Dialogs.confirmYesNo("Remover " .. what .. "?", function(ok)
+		if ok then NDB.deleteNode(node); end;
+	end);
+end;
+
+function self:_jobMenu(cb, fieldName)
+	if sheet == nil then return; end;
+	local names = FFD.jobNames(self:_root());
+	if #names == 0 then showMessage("Cadastre os jobs na aba Jobs primeiro."); return; end;
+	Dialogs.choose("Origem (job)", names, function(ok, idx, txt)
+		if ok and sheet ~= nil then sheet[fieldName] = names[idx] or txt; end;
+	end);
+end;
+
+function self:_pop(pop, anchor)
+	if sheet == nil then return; end;
+	pop:setNodeObject(sheet);
+	pop:show("bottom", anchor);
+end;
+
+  ]]></script>
+    <rectangle name="zQ1" left="0" top="0" width="508" height="146" color="#22307E" strokeColor="#5A6BC0" strokeSize="1" xradius="4" yradius="4" cornerType="round" hitTest="false"/>
+    <rectangle name="zF2" left="8" top="6" width="250" height="24" color="#0F1A55" strokeColor="#5A6BC0" strokeSize="1" xradius="3" yradius="3" cornerType="round" hitTest="false"/>
+    <edit name="zE3" left="11" top="7" width="244" height="22" field="nome" transparent="true" fontSize="13" horzTextAlign="leading" textPrompt="Companheiro / invocação / montaria"/>
+    <rectangle name="zF4" left="262" top="6" width="206" height="24" color="#0F1A55" strokeColor="#5A6BC0" strokeSize="1" xradius="3" yradius="3" cornerType="round" hitTest="false"/>
+    <edit name="zE5" left="265" top="7" width="200" height="22" field="tipo" transparent="true" fontSize="13" horzTextAlign="leading" textPrompt="tipo"/>
+    <rectangle name="zK6" left="476" top="6" width="26" height="24" color="#FFFFFF0A" strokeColor="#8C9BE0" strokeSize="1" xradius="3" yradius="3" cornerType="round" cursor="handPoint">
+      <event name="onClick"><![CDATA[self:_remove("este companheiro");]]></event>
+    </rectangle>
+    <label name="zKT7" left="476" top="6" width="26" height="24" text="×" fontSize="13" horzTextAlign="center" vertTextAlign="center" hitTest="false" wordWrap="false" textTrimming="none"/>
+    <label name="zC8" left="8" top="38" width="34" height="18" text="PV" fontSize="10" horzTextAlign="trailing" vertTextAlign="center" textTrimming="character" wordWrap="false" hitTest="false"/>
+    <rectangle name="zF9" left="46" top="36" width="54" height="22" color="#0F1A55" strokeColor="#5A6BC0" strokeSize="1" xradius="3" yradius="3" cornerType="round" hitTest="false"/>
+    <edit name="zE10" left="49" top="37" width="48" height="20" field="pv" transparent="true" fontSize="12" horzTextAlign="center" type="number"/>
+    <label name="zC11" left="106" top="38" width="34" height="18" text="máx" fontSize="10" horzTextAlign="trailing" vertTextAlign="center" textTrimming="character" wordWrap="false" hitTest="false"/>
+    <rectangle name="zF12" left="144" top="36" width="54" height="22" color="#0F1A55" strokeColor="#5A6BC0" strokeSize="1" xradius="3" yradius="3" cornerType="round" hitTest="false"/>
+    <edit name="zE13" left="147" top="37" width="48" height="20" field="pvMax" transparent="true" fontSize="12" horzTextAlign="center" type="number"/>
+    <label name="zC14" left="204" top="38" width="34" height="18" text="CA" fontSize="10" horzTextAlign="trailing" vertTextAlign="center" textTrimming="character" wordWrap="false" hitTest="false"/>
+    <rectangle name="zF15" left="242" top="36" width="54" height="22" color="#0F1A55" strokeColor="#5A6BC0" strokeSize="1" xradius="3" yradius="3" cornerType="round" hitTest="false"/>
+    <edit name="zE16" left="245" top="37" width="48" height="20" field="ca" transparent="true" fontSize="12" horzTextAlign="center" type="number"/>
+    <label name="zC17" left="302" top="38" width="34" height="18" text="Inic." fontSize="10" horzTextAlign="trailing" vertTextAlign="center" textTrimming="character" wordWrap="false" hitTest="false"/>
+    <rectangle name="zF18" left="340" top="36" width="54" height="22" color="#0F1A55" strokeColor="#5A6BC0" strokeSize="1" xradius="3" yradius="3" cornerType="round" hitTest="false"/>
+    <edit name="zE19" left="343" top="37" width="48" height="20" field="ini" transparent="true" fontSize="12" horzTextAlign="center" type="number"/>
+    <label name="zC20" left="400" top="38" width="34" height="18" text="Desl." fontSize="10" horzTextAlign="trailing" vertTextAlign="center" textTrimming="character" wordWrap="false" hitTest="false"/>
+    <rectangle name="zF21" left="438" top="36" width="54" height="22" color="#0F1A55" strokeColor="#5A6BC0" strokeSize="1" xradius="3" yradius="3" cornerType="round" hitTest="false"/>
+    <edit name="zE22" left="441" top="37" width="48" height="20" field="desl" transparent="true" fontSize="12" horzTextAlign="center" type="number"/>
+    <label name="zC23" left="8" top="64" width="80" height="18" text="Ataques" fontSize="10" horzTextAlign="leading" vertTextAlign="center" textTrimming="character" wordWrap="false" hitTest="false"/>
+    <rectangle name="zF24" left="8" top="80" width="494" height="22" color="#0F1A55" strokeColor="#5A6BC0" strokeSize="1" xradius="3" yradius="3" cornerType="round" hitTest="false"/>
+    <edit name="zE25" left="11" top="81" width="488" height="20" field="ataques" transparent="true" fontSize="12" horzTextAlign="leading" textPrompt="Mordida +5 (1d6+3)"/>
+    <rectangle name="zF26" left="8" top="106" width="494" height="36" color="#0F1A55" strokeColor="#5A6BC0" strokeSize="1" xradius="3" yradius="3" cornerType="round" hitTest="false"/>
+    <textEditor name="zE27" left="11" top="109" width="488" height="30" field="notas" transparent="true" fontSize="12"/>
+  <event name="onScopeNodeChanged"><![CDATA[attach();]]></event>
+  <event name="onNodeReady"><![CDATA[attach();]]></event>
+</form>
