@@ -49,7 +49,7 @@ ELEM = {e[0]: e for e in ELEMENTS}
 
 THEME_LUA = open(os.path.join(PLUGIN, "ffd20_theme.lua"), encoding="utf-8").read()
 THEME_KEYS = re.findall(r'\{id = "(\w+)",\s*nome = "([^"]+)"\}', re.search(r"FFD\.THEME_KEYS = \{(.*?)\n\};", THEME_LUA, re.S).group(1))
-THEMES = re.findall(r'\{id = "(\w+)", nome = "([^"]+)",', THEME_LUA)
+THEMES = re.findall(r'\{id = "(\w+)", nome = "([^"]+)",', re.search(r"FFD\.THEMES = \{(.*?)\n\};", THEME_LUA, re.S).group(1))
 FONTS = re.findall(r'\{id = "(\w+)",\s*nome = "([^"]+)",\s*title', THEME_LUA)
 
 # cores do tema padrão (só para a prévia PNG)
@@ -328,6 +328,15 @@ class Form:
                                    "useAlpha": "false", "hint": hint})
         self.pv("color", x, y, w, h, "CC")
         return n
+
+    def swatch(self, x, y, w, h, name, code, color="#888888"):
+        """Amostra de cor clicável (o colorComboBox não abria no Firecast)."""
+        self.tag("rectangle", {"name": name, "left": x, "top": y, "width": w, "height": h, "color": color,
+                               "strokeColor": "#FFFFFF80", "strokeSize": 1, "xradius": 3, "yradius": 3,
+                               "cornerType": "round", "cursor": "handPoint", "hint": "Escolher cor"},
+                 body=[("onClick", code)])
+        self.pv("color", x, y, w, h, "CC")
+        return name
 
     def stripe(self, x, y, w, h, color="#888888", name=None):
         n = name or self.nm("S")
@@ -1762,8 +1771,9 @@ def build_main():
         for i, (kid, t) in enumerate(THEME_KEYS):
             x = cx + (i % 2) * 252
             y = cy + (i // 2) * 34
-            f.cap(x, y + 4, 120, t, size=11)
-            f.color(x + 120, y, 118, "th_" + kid)
+            f.cap(x, y + 4, 110, t, size=11)
+            f.swatch(x + 110, y, 40, 24, "sw_" + kid, 'self:_corAbrir("%s");' % kid)
+            f.field(x + 156, y, 82, "th_" + kid, prompt="#RRGGBB", size=12)
 
         cx, cy = f.panel(8, Y + 338, 1064, 130, title="Amostra")
         f.cap(cx, cy, 120, "Rótulo", size=11)
@@ -1808,6 +1818,25 @@ def build_main():
         p.cap(12, 140, 376, "Fraqueza ×1,5 · forte ×0,5 (mín. 1) depois da resistência · imune 0 · absorve cura. "
                             "PV temporários absorvem primeiro.", size=10, wrap=True, h=30)
     f.popup("popDano", 400, 180, pop, title="Dano e cura")
+
+    # paleta de cores do tema
+    def popcor(p):
+        import colorsys
+        cols, sw, sh, gap = 12, 26, 22, 4
+        cores = []
+        for v in (0.95, 0.80, 0.62, 0.45, 0.28):          # linhas: do claro ao escuro
+            for i in range(cols - 1):
+                r, g, b = colorsys.hsv_to_rgb(i / (cols - 1), 0.55 if v > 0.7 else 0.75, v)
+                cores.append("#%02X%02X%02X" % (round(r * 255), round(g * 255), round(b * 255)))
+            cores.append("#%02X%02X%02X" % ((round(v * 255),) * 3))
+        cores += ["#000000", "#FFFFFF", "#05060F", "#1B2A78", "#F2C14E", "#FFE7A3",
+                  "#2FD6A2", "#C23B45", "#EFE2C4", "#5B2A12", "#E2557F", "#8890F0"]
+        for k, c in enumerate(cores):
+            p.swatch(12 + (k % cols) * (sw + gap), 40 + (k // cols) * (sh + gap), sw, sh, "pc%d" % k,
+                     'self:_corEscolher("%s");' % c, color=c)
+        y = 40 + ((len(cores) + cols - 1) // cols) * (sh + gap) + 6
+        p.cap(12, y + 3, 200, "Ou digite o código (#RRGGBB) no campo ao lado da amostra.", size=10, wrap=True, h=30)
+    f.popup("popCor", 12 * 30 + 20, 40 + 6 * 26 + 50, popcor, title="Escolher cor")
 
     f.depth -= 1
     f.emit("</layout>")
@@ -1919,11 +1948,31 @@ local function paintState()
 	self.zFeat.fontColor = FFD.S(sheet.c_featExcesso) == "1" and "#FF5A4E" or t.text;
 end;
 
+local function paintSwatches()
+	local t = FFD.themeOf(sheet);
+	for _, k in ipairs(FFD.THEME_KEYS) do
+		local sw = self["sw_" .. k.id];
+		if sw ~= nil then pcall(function() sw.color = t[k.id]; end); end;
+	end;
+end;
+
+function self:_corAbrir(key)
+	self._corKey = key;
+	local sw = self["sw_" .. key];
+	self.popCor:show("bottom", sw);
+end;
+
+function self:_corEscolher(c)
+	if sheet ~= nil and self._corKey ~= nil then sheet["th_" .. self._corKey] = c; end;
+	self.popCor:close();
+end;
+
 local function retheme()
 	themePending = false;
 	if sheet == nil then return; end;
 	self._ffdSheet = sheet;
 	FFD.applyTheme(self, ROLES, SIZES, sheet);
+	paintSwatches();
 	FFD.rethemeChildren(sheet);
 	applyZoom();
 	applyBg();

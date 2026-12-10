@@ -95,6 +95,18 @@ FFD.THEMES = {
 	 hp = "#00FF66", mp = "#33B5FF", lb = "#FF9900", xp = "#FF66FF",
 	 gloss = 0, radius = 0, border = 2, panelOp = 100, fonte = "condensado"},
 
+	{id = "geada", nome = "Geada",
+	 bg = "#C9D8E6", panel = "#EEF4FA", edge = "#7FA3C4", title = "#1F4E79", text = "#1B2A3A", muted = "#5D7690",
+	 field = "#FFFFFF", fieldEdge = "#A9C2DA", accent = "#2F7DC0", accentText = "#FFFFFF", rule = "#B8CCE0",
+	 hp = "#3FA36B", mp = "#3A7BD5", lb = "#E07A3A", xp = "#8A6FD1",
+	 gloss = 14, radius = 8, border = 1, panelOp = 96, fonte = "classico"},
+
+	{id = "crepusculo", nome = "Crepúsculo",
+	 bg = "#0D0A1A", panel = "#221A3D", edge = "#8C6FD6", title = "#FFC58A", text = "#EDE7FA", muted = "#A497C8",
+	 field = "#17112C", fieldEdge = "#4E3F86", accent = "#FF8A5C", accentText = "#1A0B05", rule = "#4E3F86",
+	 hp = "#5CCB8A", mp = "#5AA2F0", lb = "#FF8A5C", xp = "#D08CF0",
+	 gloss = 10, radius = 5, border = 1, panelOp = 100, fonte = "condensado"},
+
 	{id = "retro", nome = "Retrô 16-bit",
 	 bg = "#000000", panel = "#1018A0", edge = "#FFFFFF", title = "#FFFFFF", text = "#FFFFFF", muted = "#B8C0FF",
 	 field = "#000060", fieldEdge = "#8890F0", accent = "#FFFFFF", accentText = "#1018A0", rule = "#8890F0",
