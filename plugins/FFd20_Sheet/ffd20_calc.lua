@@ -609,6 +609,10 @@ function FFD.recalc(sheet)
 		end;
 
 		if B(a.tiroRapido) and ranged then bonus = bonus + part("Tiro Rápido", -2); mods_[#mods_ + 1] = "Tiro Rápido"; end;
+		-- marcado num ataque corpo a corpo: avisa em vez de ignorar calado
+		if (B(a.tiroRapido) or B(a.tiroMultiplo)) and not ranged then
+			mods_[#mods_ + 1] = "Tiro Rápido/Múltiplo só valem com Tipo = Distância ou Toque dist.";
+		end;
 		local extraN = max(0, N(a.atqExtraQtd));
 		if extraN > 0 then
 			bonus = bonus + part("Ataques extras", -math.abs(N(a.atqExtraPen)));
@@ -617,7 +621,8 @@ function FFD.recalc(sheet)
 
 		-- lista de ataques
 		local list = {};
-		local single = B(a.unico) or tipo == "toque" or tipo == "toqueDist";
+		-- toque à distância também é arma de fogo (Gunner): tem iterativos; raios usam "Ataque único"
+		local single = B(a.unico) or tipo == "toque";
 
 		if single then
 			list[1] = bonus;
@@ -638,6 +643,7 @@ function FFD.recalc(sheet)
 
 		local txt = {};
 		for i, v in ipairs(list) do txt[i] = sgn(v); end;
+		if B(a.tiroMultiplo) and ranged and #txt > 0 then txt[1] = txt[1] .. "×2"; end;
 
 		put(a, "c_atq", bonus);
 		put(a, "c_atqTxt", table.concat(txt, "/"));
@@ -899,6 +905,7 @@ function FFD.recalcCompanion(c)
 
 		local txt = {};
 		for i, v in ipairs(list) do txt[i] = sgn(v); end;
+		if B(a.tiroMultiplo) and ranged and #txt > 0 then txt[1] = txt[1] .. "×2"; end;
 		put(a, "c_atq", bonus);
 		put(a, "c_atqLista", table.concat(list, ","));
 		put(a, "c_atqTxt", table.concat(txt, "/"));

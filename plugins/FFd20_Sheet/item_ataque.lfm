@@ -112,8 +112,8 @@ end;
       <label name="zA44" left="12" top="36" width="220" height="20" text="Ataques" fontSize="12" horzTextAlign="leading" vertTextAlign="center" textTrimming="character" wordWrap="false" hitTest="false"/>
       <checkBox name="zCHK45" left="12" top="56" width="230" height="22" field="unico" text="Ataque único (sem iterativos)" fontSize="12"/>
       <checkBox name="zCHK46" left="12" top="80" width="230" height="22" field="naoProf" text="Sem proficiência (−4)" fontSize="12"/>
-      <checkBox name="zCHK47" left="12" top="104" width="230" height="22" field="tiroRapido" text="Tiro Rápido (+1 ataque, −2)" fontSize="12"/>
-      <checkBox name="zCHK48" left="12" top="128" width="230" height="22" field="tiroMultiplo" text="Tiro Múltiplo (2 flechas no 1º)" fontSize="12"/>
+      <checkBox name="zCHK47" left="12" top="104" width="230" height="22" field="tiroRapido" text="Tiro Rápido (+1 ataque, −2; à distância)" fontSize="12"/>
+      <checkBox name="zCHK48" left="12" top="128" width="230" height="22" field="tiroMultiplo" text="Tiro Múltiplo (2 flechas no 1º; à distância)" fontSize="12"/>
       <label name="zC49" left="12" top="156" width="150" height="19" text="Limite de iterativos" fontSize="11" horzTextAlign="leading" vertTextAlign="center" textTrimming="character" wordWrap="false" hitTest="false"/>
       <rectangle name="zF50" left="170" top="154" width="50" height="24" color="#0F1A55" strokeColor="#5A6BC0" strokeSize="1" xradius="3" yradius="3" cornerType="round" hitTest="false"/>
       <edit name="zE51" left="173" top="155" width="44" height="22" field="limiteIter" transparent="true" fontSize="13" horzTextAlign="center" type="number" hint="Máximo de ataques pelo BBA (vazio = todos)"/>

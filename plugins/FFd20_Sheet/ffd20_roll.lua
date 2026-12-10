@@ -286,15 +286,21 @@ local function attackWith(sheet, a, full, who)
 
 	for v in S(a.c_atqLista):gmatch("[^,]+") do bonuses[#bonuses + 1] = N(v); end;
 	if #bonuses == 0 then bonuses[1] = N(a.c_atq); end;
-	if not full then bonuses = {bonuses[1]}; end;
+	local tipo = S(a.tipo);
+	local ranged = (tipo == "dist" or tipo == "toqueDist");
+	if not full then
+		-- ataque simples: Tiro Rápido e ataques extras (ex.: Rajada) só existem no ataque total
+		local b1 = bonuses[1];
+		if B(a.tiroRapido) and ranged then b1 = b1 + 2; end;
+		if N(a.atqExtraQtd) > 0 then b1 = b1 + math.abs(N(a.atqExtraPen)); end;
+		bonuses = {b1};
+	end;
 
 	local ac = tonumber(sheet.caAlvo);
 	local critMin = N(a.critMin, 20);
 	local mult = N(a.critMult, 2);
 	local conf = N(a.critConf);
 	local elTxt = elText(a.elemento);
-	local tipo = S(a.tipo);
-	local ranged = (tipo == "dist" or tipo == "toqueDist");
 	local usesAmmo = ranged and a.municao ~= nil and S(a.municao) ~= "";
 	local manyshot = B(a.tiroMultiplo) and ranged and full;
 	local steps = {};

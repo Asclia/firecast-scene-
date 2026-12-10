@@ -254,6 +254,12 @@ FFD.recalcNow(s)
 eq("arco composto + Tiro Rápido", arco.c_atq, 0)
 eq("Tiro Rápido dá ataque extra", arco.c_atqLista, "0,0")
 eq("composto: dano com For até o limite", arco.c_danoBonus, 1)
+arco.tiroMultiplo = true; FFD.recalcNow(s)
+eq("Tiro Múltiplo marcado no 1º", arco.c_atqTxt, "+0×2/+0")
+arco.tipo = "toqueDist"; FFD.recalcNow(s)
+eq("toque dist. (arma de fogo) tem Tiro Rápido", arco.c_atqLista, "0,0")
+arco.tipo = "corpo"; FFD.recalcNow(s)
+eq("corpo a corpo avisa", tostring(arco.c_modsTxt):find("só valem") ~= nil, true)
 NDB.deleteNode(arco)
 
 -- dano com afinidades
