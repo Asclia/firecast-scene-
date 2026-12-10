@@ -2079,7 +2079,7 @@ end;
           <rectangle name="pc71" left="342" top="170" width="26" height="22" color="#8890F0" strokeColor="#FFFFFF80" strokeSize="1" xradius="3" yradius="3" cornerType="round" cursor="handPoint" hint="Escolher cor">
             <event name="onClick"><![CDATA[self:_corEscolher("#8890F0");]]></event>
           </rectangle>
-          <label name="zC1182" left="12" top="205" width="200" height="30" text="Ou digite o código (#RRGGBB) no campo ao lado da amostra." fontSize="10" horzTextAlign="leading" vertTextAlign="center" wordWrap="true" hitTest="false"/>
+          <label name="zC1182" left="12" top="205" width="350" height="30" text="Ou digite o código (#RRGGBB) no campo ao lado da amostra." fontSize="10" horzTextAlign="leading" vertTextAlign="center" wordWrap="true" hitTest="false"/>
         </popup>
       </layout>
     </scrollBox>

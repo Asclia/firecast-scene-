@@ -493,6 +493,33 @@ def stripe_link(f, name, field):
     f.datalink([field], 'local c = sheet and sheet.%s; if c == nil or c == "" then c = "#00000000"; end; self.%s.color = c;' % (field, name))
 
 
+PALETTE_W, PALETTE_H = 12 * 30 + 20, 40 + 6 * 26 + 50
+
+
+def palette(p, note, hexfield=None):
+    """Paleta de cores clicáveis (o colorComboBox não abre no Firecast). Chama self:_corEscolher(cor)."""
+    import colorsys
+    cols, sw, sh, gap = 12, 26, 22, 4
+    cores = []
+    for v in (0.95, 0.80, 0.62, 0.45, 0.28):          # linhas: do claro ao escuro
+        for i in range(cols - 1):
+            r, g, b = colorsys.hsv_to_rgb(i / (cols - 1), 0.55 if v > 0.7 else 0.75, v)
+            cores.append("#%02X%02X%02X" % (round(r * 255), round(g * 255), round(b * 255)))
+        cores.append("#%02X%02X%02X" % ((round(v * 255),) * 3))
+    cores += ["#000000", "#FFFFFF", "#05060F", "#1B2A78", "#F2C14E", "#FFE7A3",
+              "#2FD6A2", "#C23B45", "#EFE2C4", "#5B2A12", "#E2557F", "#8890F0"]
+    for k, c in enumerate(cores):
+        p.swatch(12 + (k % cols) * (sw + gap), 40 + (k // cols) * (sh + gap), sw, sh, "pc%d" % k,
+                 'self:_corEscolher("%s");' % c, color=c)
+    y = 40 + ((len(cores) + cols - 1) // cols) * (sh + gap) + 6
+    if hexfield:
+        p.cap(12, y + 3, 60, "Código", size=11)
+        p.field(72, y, 100, hexfield, prompt="#RRGGBB", size=12)
+        p.cap(180, y + 3, 180, note, size=10, wrap=True, h=30)
+    else:
+        p.cap(12, y + 3, 350, note, size=10, wrap=True, h=30)
+
+
 def item_header(f, x, y, cols):
     """Rótulos de colunas acima de uma lista: cols = [(x, w, texto, align)]"""
     for cx, cw, txt, al in cols:
@@ -533,7 +560,16 @@ def build_job():
         x += w + 6
         return cx
 
-    f.color(col(46, "Cor"), 6, 46, "cor", hint="Cor do job (usada em magias, habilidades e Limit Breaks)")
+    cx = col(46, "Cor")
+    f.swatch(cx, 6, 46, 24, "zCorJob", "self:_pop(self.popCorJob, self.zCorJob);")
+    stripe_link(f, "zCorJob", "cor")
+    f.popup("popCorJob", PALETTE_W, PALETTE_H, lambda p: palette(p, "Cor do job: aparece em magias, habilidades e Limit Breaks.", "cor"),
+            title="Cor do job")
+    f.scripts.append('''
+function self:_corEscolher(c)
+	if sheet ~= nil then sheet.cor = c; end;
+	self.popCorJob:close();
+end;''')
     f.field(col(150, "Job", "leading"), 6, 150, "nome", prompt="Nome do job")
     f.num(col(42, "Nível"), 6, 42, "nivel")
     f.check(col(64, "Sub job"), 7, 64, "subjob", "sub", hint="Sub job: nível = metade do nível de personagem (mín. 1)")
@@ -1822,23 +1858,8 @@ def build_main():
     f.popup("popDano", 400, 180, pop, title="Dano e cura")
 
     # paleta de cores do tema
-    def popcor(p):
-        import colorsys
-        cols, sw, sh, gap = 12, 26, 22, 4
-        cores = []
-        for v in (0.95, 0.80, 0.62, 0.45, 0.28):          # linhas: do claro ao escuro
-            for i in range(cols - 1):
-                r, g, b = colorsys.hsv_to_rgb(i / (cols - 1), 0.55 if v > 0.7 else 0.75, v)
-                cores.append("#%02X%02X%02X" % (round(r * 255), round(g * 255), round(b * 255)))
-            cores.append("#%02X%02X%02X" % ((round(v * 255),) * 3))
-        cores += ["#000000", "#FFFFFF", "#05060F", "#1B2A78", "#F2C14E", "#FFE7A3",
-                  "#2FD6A2", "#C23B45", "#EFE2C4", "#5B2A12", "#E2557F", "#8890F0"]
-        for k, c in enumerate(cores):
-            p.swatch(12 + (k % cols) * (sw + gap), 40 + (k // cols) * (sh + gap), sw, sh, "pc%d" % k,
-                     'self:_corEscolher("%s");' % c, color=c)
-        y = 40 + ((len(cores) + cols - 1) // cols) * (sh + gap) + 6
-        p.cap(12, y + 3, 200, "Ou digite o código (#RRGGBB) no campo ao lado da amostra.", size=10, wrap=True, h=30)
-    f.popup("popCor", 12 * 30 + 20, 40 + 6 * 26 + 50, popcor, title="Escolher cor")
+    f.popup("popCor", PALETTE_W, PALETTE_H, lambda p: palette(p, "Ou digite o código (#RRGGBB) no campo ao lado da amostra."),
+            title="Escolher cor")
 
     f.depth -= 1
     f.emit("</layout>")
