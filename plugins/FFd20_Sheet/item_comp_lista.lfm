@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Gerado por tools/ffd20/build_sheet.py. Edite o gerador, não este arquivo. -->
+<form name="frmFFCompSel" width="236" height="50" theme="dark" margins="{top=2, bottom=2, left=2, right=2}">
+  <script><![CDATA[
+local ROLES = {C = {"zC4"}, F = {"zF2"}, K = {"zK5"}, KT = {"zKT6"}, Q = {"zQ1"}, V = {"zV3"}};
+local SIZES = {zC4 = 10, zKT6 = 13, zV3 = 14};
+
+require("ffd20.lua"); require("ffd20_calc.lua"); require("ffd20_roll.lua"); require("ffd20_theme.lua");
+local root = nil;
+
+local function attach()
+	if sheet == nil then return; end;
+	local r = NDB.getRoot(sheet);
+	if r == root then return; end;
+	if root ~= nil then FFD.unregisterItemForm(root, self); end;
+	root = r;
+	self._ffdSheet = r;
+	FFD.registerItemForm(r, self, ROLES, SIZES);
+end;
+
+function self:_root() return root or (sheet and NDB.getRoot(sheet)); end;
+
+-- dono de uma lista aninhada (ex.: o companheiro de um ataque de companheiro)
+function self:_comp()
+	local l = sheet and NDB.getParent(sheet);
+	return l and NDB.getParent(l);
+end;
+
+function self:_ffdListChanged() end;
+
+function self:_remove(what)
+	local node = sheet;
+	if node == nil then return; end;
+	Dialogs.confirmYesNo("Remover " .. what .. "?", function(ok)
+		if ok then NDB.deleteNode(node); end;
+	end);
+end;
+
+function self:_jobMenu(cb, fieldName)
+	if sheet == nil then return; end;
+	local names = FFD.jobNames(self:_root());
+	if #names == 0 then showMessage("Cadastre os jobs na aba Jobs primeiro."); return; end;
+	Dialogs.choose("Origem (job)", names, function(ok, idx, txt)
+		if ok and sheet ~= nil then sheet[fieldName] = names[idx] or txt; end;
+	end);
+end;
+
+function self:_pop(pop, anchor)
+	if sheet == nil then return; end;
+	pop:setNodeObject(sheet);
+	pop:show("bottom", anchor);
+end;
+
+  ]]></script>
+    <rectangle name="zQ1" left="0" top="0" width="236" height="48" color="#22307E" strokeColor="#5A6BC0" strokeSize="1" xradius="4" yradius="4" cornerType="round" hitTest="false"/>
+    <rectangle name="zF2" left="4" top="4" width="40" height="40" color="#0F1A55" strokeColor="#5A6BC0" strokeSize="1" xradius="4" yradius="4" cornerType="round" hitTest="false"/>
+    <image name="zAv" left="6" top="6" width="36" height="36" field="avatar" editable="false" style="autoFit" animate="true"/>
+    <label name="zV3" left="50" top="4" width="150" height="22" field="nome" fontSize="14" horzTextAlign="leading" vertTextAlign="center" textTrimming="character" wordWrap="false" hitTest="false"/>
+    <label name="zC4" left="50" top="26" width="150" height="18" field="c_resumo" fontSize="10" horzTextAlign="leading" vertTextAlign="center" textTrimming="character" wordWrap="false" hitTest="false"/>
+    <rectangle name="zK5" left="206" top="12" width="24" height="24" color="#FFFFFF0A" strokeColor="#8C9BE0" strokeSize="1" xradius="3" yradius="3" cornerType="round" cursor="handPoint">
+      <event name="onClick"><![CDATA[self:_remove("este companheiro");]]></event>
+    </rectangle>
+    <label name="zKT6" left="206" top="12" width="24" height="24" text="×" fontSize="13" horzTextAlign="center" vertTextAlign="center" hitTest="false" wordWrap="false" textTrimming="none"/>
+  <event name="onScopeNodeChanged"><![CDATA[attach();]]></event>
+  <event name="onNodeReady"><![CDATA[attach();]]></event>
+</form>

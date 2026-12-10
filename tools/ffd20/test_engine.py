@@ -36,29 +36,31 @@ function NDB.getChildNodes(list)
   for _, c in ipairs(rawget(list, "__children") or {}) do out[#out + 1] = c end
   return out
 end
-function NDB.createChildNode(list, name)
-  local n = newNode(list, name)
-  table.insert(list.__children, n)
-  return n
-end
 function NDB.deleteNode(n)
   local p = n.__parent
   for i, c in ipairs(p.__children) do if c == n then table.remove(p.__children, i) break end end
+  if rawget(p, n.__name) == n then rawset(p, n.__name, nil) end
 end
 function NDB.getRoot(n) while n.__parent ~= nil do n = n.__parent end return n end
 function NDB.getParent(n) return n.__parent end
 function NDB.beginUpdate() end
 function NDB.endUpdate() end
 
--- listas da ficha são criadas sob demanda (como no Firecast)
-LISTS = {jobs=1, habilidades=1, limites=1, pericias=1, ataques=1, magias=1, armaduras=1, itens=1, materia=1, efeitos=1, companheiros=1}
-function newSheet()
-  local s = NDB.newRoot()
-  return setmetatable(s, {__index = function(t, k)
-    if LISTS[k] then local l = newNode(t, k); rawset(t, k, l); return l end
-    return nil
-  end})
+-- como no Firecast: uma lista só existe depois de criada (sheet.pericias é nil numa ficha nova)
+function NDB.createChildNode(parent, name)
+  local n = newNode(parent, name)
+  table.insert(parent.__children, n)
+  if rawget(parent, name) == nil and name ~= "item" then rawset(parent, name, n) end
+  return n
 end
+function NDB.copy(dest, src)
+  for k, v in pairs(src) do
+    if type(k) == "string" and k:sub(1, 2) ~= "__" and type(v) ~= "table" then dest[k] = v end
+  end
+end
+function newSheet() return NDB.newRoot() end
+-- atalho dos testes: cria um item numa lista (criando a lista se preciso)
+function add(node, list) return NDB.createChildNode(FFD.listNode(node, list), "item") end
 
 -- rolagens determinísticas: fila de resultados de d20 / outros
 local function rollExpr(expr)
@@ -137,9 +139,16 @@ end
 -- ---------------------------------------------------------------- Mago Negro 5 (exemplo da regra)
 local s = newSheet()
 FFD.initSheet(s)
-eq("perícias padrão", #NDB.getChildNodes(s.pericias), #FFD.DEFAULT_SKILLS)
+eq("perícias padrão numa ficha nova", #NDB.getChildNodes(s.pericias), #FFD.DEFAULT_SKILLS)
+eq("lista padrão de novo não duplica", FFD.seedSkills(s, true), 0)
+NDB.deleteNode(NDB.getChildNodes(s.pericias)[1])
+eq("lista padrão repõe a que falta", FFD.seedSkills(s, true), 1)
+eq("espaços de itens mágicos", #NDB.getChildNodes(s.itensMagicos), 13)
+-- ficha sem a lista (o bug relatado): o botão precisa funcionar
+local nova = newSheet(); nova.periciasIniciadas = true
+eq("botão em ficha sem lista", FFD.seedSkills(nova, true), #FFD.DEFAULT_SKILLS)
 s.INTbase = 16; s.INTracial = 2; s.DESbase = 14; s.CONbase = 12
-local j = NDB.createChildNode(s.jobs, "item")
+local j = add(s, "jobs")
 j.nome = "Mago Negro"; j.nivel = 5; j.bba = "metade"; j.fort = "ruim"; j.ref = "ruim"; j.von = "boa"
 j.dv = 6; j.pts = 4; j.conj = "completo"; j.atrConj = "INT"; j.mpTabela = 8; j.cor = "#4C3A9E"
 s.pvAtual = nil; s.mpAtual = nil
@@ -164,7 +173,7 @@ eq("deslocamento", s.c_deslTxt, "30 ft · 6 q · 9 m")
 eq("XP próximo", s.c_xpProx, 23000)
 
 -- sub job conjurador com principal conjurador: metade do bônus
-local sj = NDB.createChildNode(s.jobs, "item")
+local sj = add(s, "jobs")
 sj.nome = "Mago Branco"; sj.subjob = true; sj.conj = "completo"; sj.atrConj = "SAB"; sj.mpTabela = 2
 s.SABbase = 14
 FFD.recalcNow(s)
@@ -174,7 +183,7 @@ eq("sub job bônus MP metade (Sab 14, 1º → 1 → 0)", sj.c_bonusMP, 0)
 eq("MP com sub", s.c_mpMax, 16)
 
 -- magia
-local m = NDB.createChildNode(s.magias, "item")
+local m = add(s, "magias")
 m.nome = "Fira"; m.nivel = 2; m.origem = "Mago Negro"; m.elemento = "fogo"; m.dano = "4d6"; m.resistencia = "Ref metade"
 FFD.recalcNow(s)
 eq("custo 2", m.c_custo, 2)
@@ -190,7 +199,7 @@ FFD.castSpell(s, m)
 eq("MP gasto", s.mpAtual, 12)
 
 -- armadura com falha: rola d100
-local a = NDB.createChildNode(s.armaduras, "item")
+local a = add(s, "armaduras")
 a.nome = "Gibão"; a.equipado = true; a.bonus = 3; a.falha = 20; a.maxDes = 4; a.pen = 1; a.categoria = "leve"; a.peso = 10
 FFD.recalcNow(s)
 eq("CA com armadura", s.c_ca, 15)
@@ -200,23 +209,22 @@ FFD.castSpell(s, m)
 eq("falhou mas gastou MP", s.mpAtual, 10)
 
 -- silêncio
-local ef = FFD.addStatus(s, 17)
-eq("preset 17 é Silenced", ef.nome, "Silenced (Silêncio)")
+s.bf_silencio = true
 FFD.recalcNow(s)
 eq("silenciado", s.c_silencio, "1")
 FFD.castSpell(s, m)
 eq("silenciado não gasta", s.mpAtual, 10)
-NDB.deleteNode(ef)
+s.bf_silencio = false
 
 -- Haste: +1 ataque e ataque extra
-local h = FFD.addStatus(s, 1)
+s.bf_haste = true
 FFD.recalcNow(s)
 eq("CA com Haste (esquiva)", s.c_ca, 16)
 eq("surpreso perde esquiva e Des", s.c_caSurpreso, 13)
 
 -- ataque
 s.FORbase = 12
-local at = NDB.createChildNode(s.ataques, "item")
+local at = add(s, "ataques")
 at.nome = "Cajado"; at.tipo = "corpo"; at.danoDados = "1d6"; at.critMult = 2
 FFD.recalcNow(s)
 eq("ataque BBA2+For1+Haste1", at.c_atq, 4)
@@ -225,7 +233,28 @@ s.caAlvo = 15
 MOCK.rollQueue = {20, 3, 12, 4}  -- ameaça, dano, confirma (12+4=16 ≥ 15), crítico
 FFD.attack(s, at, false)
 eq("multiplyDice", FFD.multiplyDice("1d8+2", 3), "3d8+6")
-NDB.deleteNode(h)
+s.bf_haste = false
+s.caAlvo = nil
+
+-- modificadores do ataque (como a ficha de PF)
+at.talAtq = 1; at.talDano = 2; at.mgAtq = 1; at.duasArmas = "t2"; at.precisao = "1d6"; at.critExtra = "1d10"
+FFD.recalcNow(s)
+-- 2 + For 1 + tal 1 + mag 1 - 2 = 3
+eq("ataque com talentos, magia e duas armas", at.c_atq, 3)
+eq("dano For1 + tal2", at.c_danoBonus, 3)
+eq("dano normal leva precisão", FFD.damageExpr(at, 1), "1d6+3+1d6")
+eq("crítico: precisão não multiplica; extra do crítico", FFD.damageExpr(at, 2), "2d6+6+1d6+1d10")
+eq("chips", at.c_modsTxt, "duas armas −2 · +1d6 precisão")
+at.talAtq = nil; at.talDano = nil; at.mgAtq = nil; at.duasArmas = nil; at.precisao = nil; at.critExtra = nil
+local arco = add(s, "ataques")
+arco.nome = "Arco composto"; arco.tipo = "dist"; arco.danoDados = "1d8"; arco.composto = 3; arco.tiroRapido = true
+s.DESbase = 14
+FFD.recalcNow(s)
+-- BBA 2 + Des 2 - 2 (Tiro Rápido) - 2 (For 1 < composto 3) = 0
+eq("arco composto + Tiro Rápido", arco.c_atq, 0)
+eq("Tiro Rápido dá ataque extra", arco.c_atqLista, "0,0")
+eq("composto: dano com For até o limite", arco.c_danoBonus, 1)
+NDB.deleteNode(arco)
 
 -- dano com afinidades
 s.af_fogo = "fraco"; s.af_gelo = "forte"; s.afr_gelo = 5; s.af_sombra = "absorve"
@@ -249,25 +278,19 @@ FFD.recalcNow(s)
 eq("LB esgotado", s.c_lbState, "esgotado")
 
 -- Cursed
-local c = FFD.addStatus(s, 16)
+s.bf_cursed = true
 FFD.recalcNow(s)
 eq("Cursed bloqueia", s.c_lbState, "bloqueado")
-NDB.deleteNode(c)
+s.bf_cursed = false
 
--- Doom e próxima rodada
-MOCK.rollQueue = {1, 1}
-local d = FFD.addStatus(s, 15)
-eq("Doom 2d4 = 2", d.duracao, 2)
-local p = FFD.addStatus(s, 11)  -- Poisoned 1d6
-MOCK.rollQueue = {3}
-local before = tonumber(s.pvAtual)
-FFD.nextRound(s)
-eq("veneno 3", tonumber(s.pvAtual), before - 3)
-eq("Doom 1", d.duracao, 1)
-MOCK.rollQueue = {2}
-FFD.nextRound(s)
-eq("Doom acabou", d.ativo, false)
-eq("rodada 2", s.rodada, 2)
+-- buffs temporários e nível negativo
+local tr0, pvm0, per0 = tonumber(s.c_fort), tonumber(s.c_pvMax), nil
+s.bf_tr = 2; s.nvNeg = 1
+FFD.recalcNow(s)
+eq("TR +2 -1 nível negativo", tonumber(s.c_fort), tr0 + 1)
+eq("nível negativo -5 PV", tonumber(s.c_pvMax), pvm0 - 5)
+eq("resumo dos bônus", s.c_buffsResumo, "Ataque -1 · Todas TR +1 · Perícias -1 · Testes de atrib. -1 · Nív. conj. -1")
+s.bf_tr = nil; s.nvNeg = nil
 
 -- descanso
 FFD.rest(s, false)
@@ -283,7 +306,7 @@ for _, pn in ipairs(NDB.getChildNodes(s.pericias)) do
 end
 
 -- itens
-local it = NDB.createChildNode(s.itens, "item")
+local it = add(s, "itens")
 it.nome = "Ether"; it.qtd = 2; it.efeito = "1d4+3"; it.efeitoAlvo = "mp"
 s.mpAtual = 1
 MOCK.rollQueue = {2}
@@ -291,14 +314,57 @@ FFD.useItem(s, it)
 eq("ether +5 MP", s.mpAtual, 6)
 eq("ether consumido", it.qtd, 1)
 
--- habilidades: espaços equipados (Freelancer)
+-- habilidades: espaços equipados (Freelancer) contam nas três listas
 s.espacos = 2
-for i = 1, 3 do local hb = NDB.createChildNode(s.habilidades, "item"); hb.tipo = "classe"; hb.equipada = true end
-local ft = NDB.createChildNode(s.habilidades, "item"); ft.tipo = "talento"
+for i = 1, 2 do local hb = add(s, "habClasse"); hb.tipo = "classe"; hb.equipada = true end
+local ft = add(s, "feats"); ft.tipo = "combate"; ft.equipada = true; ft.fonte = "nivel"
+local fr = add(s, "feats"); fr.tipo = "geral"; fr.fonte = "racial"
 FFD.recalcNow(s)
 eq("espaços 3/2", s.c_espTxt, "3 / 2")
 eq("excesso", s.c_espExcesso, "1")
-eq("talentos 1/3", s.c_talTxt, "1 / 3")
+eq("feats de nível 1/3", s.c_featTxt, "1 / 3")
+eq("feat racial fora da conta", s.c_featBonusTxt, "+1 bônus")
+eq("tipo do feat", ft.c_tipoNome, "Combate")
+
+-- itens mágicos: equipado soma; mesmo tipo não acumula
+local slots = NDB.getChildNodes(s.itensMagicos)
+local anel1, anel2 = slots[11], slots[12]
+local ca0 = tonumber(s.c_ca)
+anel1.nome = "Anel de Proteção +1"; anel1.equipado = true; anel1.alvo1 = "ca"; anel1.valor1 = 1; anel1.tipo1 = "deflexão"
+anel2.nome = "Anel de Proteção +2"; anel2.equipado = true; anel2.alvo1 = "ca"; anel2.valor1 = 2; anel2.tipo1 = "deflexão"
+FFD.recalcNow(s)
+eq("deflexão não acumula (vale +2)", tonumber(s.c_ca), ca0 + 2)
+eq("texto dos efeitos", anel2.c_efeitos, "CA +2 deflexão")
+anel2.slot = "anel1"
+FFD.recalcNow(s)
+eq("dois itens no mesmo espaço", anel2.c_conflito, "1")
+anel1.cargasMax = 3
+FFD.useMagicItem(s, anel1)
+eq("carga gasta", anel1.cargasUsadas, 1)
+anel1.equipado = false; anel2.equipado = false
+
+-- companheiro (avatar) com ataques e perícias
+local cp = add(s, "companheiros")
+cp.nome = "Ifrit"; cp.FOR = 18; cp.DES = 12; cp.CON = 16; cp.bba = 4; cp.caNatural = 5; cp.pvMax = 40
+cp.fortBase = 4; cp.af_fogo = "absorve"
+local ca_ = add(cp, "ataques"); ca_.nome = "Garra"; ca_.qtd = 2; ca_.danoDados = "1d6"
+local cb = add(cp, "ataques"); cb.nome = "Chifre"; cb.tipo = "secundario"; cb.danoDados = "1d4"
+local cpr = add(cp, "pericias"); cpr.nome = "Percepção"; cpr.atr = "SAB"; cpr.bonus = 5
+FFD.recalcNow(s)
+eq("companheiro CA 10+1+5", cp.c_ca, 16)
+eq("companheiro Fort 4+3", cp.c_fort, 7)
+eq("PV inicia cheio", cp.pv, 40)
+eq("garras: 2 ataques", ca_.c_atqLista, "8,8")
+eq("secundário -5 e For/2", cb.c_atqTxt .. " " .. cb.c_danoTxt, "+3 1d4+2")
+eq("perícia do companheiro", cpr.c_total, 5)
+MOCK.rollQueue = {15, 4, 10, 3}
+FFD.compAttack(s, cp, ca_, true)
+FFD.compDamage(s, cp, 10, "fogo")
+eq("Ifrit absorve fogo (cheio)", cp.pv, 40)
+FFD.compDamage(s, cp, 12, "gelo")
+eq("dano no companheiro", cp.pv, 28)
+FFD.compHeal(s, cp, 5)
+eq("cura no companheiro", cp.pv, 33)
 
 -- carga
 s.pesoOutros = 200
@@ -321,6 +387,51 @@ eq("form claro", form.theme, "light")
 s.th_texto = 120
 FFD.applyTheme(form, {T = {"zT2"}}, {zT2 = 15}, s)
 eq("texto 120%", form.zT2.fontSize, 18)
+
+-- PV rolado
+local r = newSheet()
+FFD.initSheet(r)
+r.CONbase = 14; r.opcPV = "rolado"
+local rj = add(r, "jobs"); rj.nome = "Guerreiro"; rj.nivel = 3; rj.dv = 10; rj.bba = "total"
+FFD.recalcNow(r)
+eq("rolado sem rolagens: só o 1º nível", r.c_pvMax, 10 + 2 * 3)
+eq("aviso de rolagens faltando", r.c_pvRolAviso ~= "", true)
+MOCK.rollQueue = {7}
+FFD.rollHitDie(r, rj)
+MOCK.rollQueue = {4}
+FFD.rollHitDie(r, rj)
+eq("rolagens anotadas", rj.pvRolagens, "7, 4")
+FFD.recalcNow(r)
+eq("PV 10 + 7 + 4 + Con 6", r.c_pvMax, 27)
+eq("sem aviso", r.c_pvRolAviso, "")
+r.opcPV1Rolado = true; rj.pvRolagens = "6, 7, 4"
+FFD.recalcNow(r)
+eq("1º nível rolado também", r.c_pvMax, 23)
+
+-- migração da versão anterior (lista única "habilidades" e efeitos)
+local old = newSheet()
+old.iniciada = true
+local h1 = add(old, "habilidades"); h1.nome = "Power Attack"; h1.tipo = "combate"
+local h2 = add(old, "habilidades"); h2.nome = "Toughness"; h2.tipo = "talento"; h2.bonus = true
+local h3 = add(old, "habilidades"); h3.nome = "Black Magery"; h3.tipo = "classe"
+local h4 = add(old, "habilidades"); h4.nome = "Darkvision"; h4.tipo = "racial"
+add(old, "efeitos").nome = "Haste"
+FFD.initSheet(old)
+eq("migrou feats", #NDB.getChildNodes(old.feats), 2)
+eq("feat bônus vira 'outro'", NDB.getChildNodes(old.feats)[2].fonte, "outro")
+eq("migrou habilidade de classe", NDB.getChildNodes(old.habClasse)[1].nome, "Black Magery")
+eq("migrou traço", NDB.getChildNodes(old.racas)[1].tipo, "racial")
+eq("lista antiga vazia", #FFD.children(old, "habilidades"), 0)
+eq("efeitos removidos", #FFD.children(old, "efeitos"), 0)
+
+-- tema retrô: fonte pixel legível, sem negrito
+FFD.loadPreset(s, "retro")
+s.th_texto = 100
+local rf = {zT1 = {}, zV2 = {}, zB3 = {}}
+FFD.applyTheme(rf, {T = {"zT1"}, V = {"zV2"}, BOLD = {"zV2"}}, {zT1 = 15, zV2 = 12}, s)
+eq("retrô: corpo Jersey 10", rf.zV2.fontFamily, "Jersey 10")
+eq("retrô: corpo maior", rf.zV2.fontSize, 14)
+eq("retrô: sem negrito", rf.zV2.fontStyle, "")
 
 -- ficha vazia não quebra
 local e = newSheet()

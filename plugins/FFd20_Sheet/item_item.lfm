@@ -20,6 +20,12 @@ end;
 
 function self:_root() return root or (sheet and NDB.getRoot(sheet)); end;
 
+-- dono de uma lista aninhada (ex.: o companheiro de um ataque de companheiro)
+function self:_comp()
+	local l = sheet and NDB.getParent(sheet);
+	return l and NDB.getParent(l);
+end;
+
 function self:_ffdListChanged() end;
 
 function self:_remove(what)
@@ -52,7 +58,7 @@ end;
     <edit name="zE4" left="224" top="4" width="34" height="22" field="qtd" transparent="true" fontSize="13" horzTextAlign="center" type="number" textPrompt="1"/>
     <rectangle name="zF5" left="266" top="3" width="44" height="24" color="#0F1A55" strokeColor="#5A6BC0" strokeSize="1" xradius="3" yradius="3" cornerType="round" hitTest="false"/>
     <edit name="zE6" left="269" top="4" width="38" height="22" field="peso" transparent="true" fontSize="13" horzTextAlign="center" type="float"/>
-    <checkBox name="zCHK7" left="315" top="4" width="22" height="22" field="semPeso" text="" fontSize="12" hint="Não conta no peso (guardado em outro lugar)"/>
+    <checkBox name="zCHK7" left="315" top="4" width="22" height="22" field="semPeso" text="" fontSize="12" hint="Sem peso: não conta na carga (guardado em outro lugar)"/>
     <rectangle name="zF8" left="342" top="3" width="80" height="24" color="#0F1A55" strokeColor="#5A6BC0" strokeSize="1" xradius="3" yradius="3" cornerType="round" hitTest="false"/>
     <edit name="zE9" left="345" top="4" width="74" height="22" field="efeito" transparent="true" fontSize="13" horzTextAlign="center" textPrompt="2d8+5"/>
     <rectangle name="zF10" left="427" top="3" width="62" height="24" color="#0F1A55" strokeColor="#5A6BC0" strokeSize="1" xradius="3" yradius="3" cornerType="round" hitTest="false"/>

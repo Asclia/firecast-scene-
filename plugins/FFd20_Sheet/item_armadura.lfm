@@ -20,6 +20,12 @@ end;
 
 function self:_root() return root or (sheet and NDB.getRoot(sheet)); end;
 
+-- dono de uma lista aninhada (ex.: o companheiro de um ataque de companheiro)
+function self:_comp()
+	local l = sheet and NDB.getParent(sheet);
+	return l and NDB.getParent(l);
+end;
+
 function self:_ffdListChanged() end;
 
 function self:_remove(what)

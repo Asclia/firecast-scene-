@@ -20,6 +20,12 @@ end;
 
 function self:_root() return root or (sheet and NDB.getRoot(sheet)); end;
 
+-- dono de uma lista aninhada (ex.: o companheiro de um ataque de companheiro)
+function self:_comp()
+	local l = sheet and NDB.getParent(sheet);
+	return l and NDB.getParent(l);
+end;
+
 function self:_ffdListChanged() end;
 
 function self:_remove(what)
@@ -52,7 +58,7 @@ end;
       <event name="onChange"><![CDATA[local c = sheet and sheet.c_cor; if c == nil or c == "" then c = "#00000000"; end; self.zStripe.color = c;]]></event>
     </dataLink>
     <rectangle name="zF2" left="24" top="6" width="196" height="24" color="#0F1A55" strokeColor="#5A6BC0" strokeSize="1" xradius="3" yradius="3" cornerType="round" hitTest="false"/>
-    <edit name="zE3" left="27" top="7" width="190" height="22" field="nome" transparent="true" fontSize="13" horzTextAlign="leading" textPrompt="Matéria"/>
+    <edit name="zE3" left="27" top="7" width="190" height="22" field="nome" transparent="true" fontSize="13" horzTextAlign="leading" textPrompt="Materia"/>
     <rectangle name="zF4" left="224" top="6" width="106" height="24" color="#0F1A55" strokeColor="#5A6BC0" strokeSize="1" xradius="3" yradius="3" cornerType="round" hitTest="false"/>
     <comboBox name="zE5" left="226" top="7" width="102" height="22" field="tipo" items="{&quot;Magia&quot;, &quot;Comando&quot;, &quot;Suporte&quot;, &quot;Independente&quot;, &quot;Invocação&quot;}" values="{&quot;magia&quot;, &quot;comando&quot;, &quot;suporte&quot;, &quot;independente&quot;, &quot;invocacao&quot;}" transparent="true" fontSize="13"/>
     <label name="zC6" left="24" top="36" width="40" height="18" text="Nível" fontSize="10" horzTextAlign="leading" vertTextAlign="center" textTrimming="character" wordWrap="false" hitTest="false"/>
@@ -68,7 +74,7 @@ end;
     <rectangle name="zTRK16" left="172" top="66" width="126" height="14" color="#0A1240" strokeColor="#5A6BC0" strokeSize="1" xradius="2" yradius="2" cornerType="round" hitTest="false"/>
     <progressBar name="zXP17" left="174" top="68" width="122" height="10" field="c_apBarra" fieldMax="c_apBarraMax" color="#4CC46B" colorMode="hl" mouseGlow="false" hitTest="false"/>
     <rectangle name="zK18" left="302" top="60" width="28" height="24" color="#FFFFFF0A" strokeColor="#8C9BE0" strokeSize="1" xradius="3" yradius="3" cornerType="round" cursor="handPoint">
-      <event name="onClick"><![CDATA[self:_remove("esta matéria");]]></event>
+      <event name="onClick"><![CDATA[self:_remove("esta materia");]]></event>
     </rectangle>
     <label name="zKT19" left="302" top="60" width="28" height="24" text="×" fontSize="13" horzTextAlign="center" vertTextAlign="center" hitTest="false" wordWrap="false" textTrimming="none"/>
   <event name="onScopeNodeChanged"><![CDATA[attach();]]></event>

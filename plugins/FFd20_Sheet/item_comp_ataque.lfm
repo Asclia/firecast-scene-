@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Gerado por tools/ffd20/build_sheet.py. Edite o gerador, não este arquivo. -->
+<form name="frmFFCompAtaque" width="772" height="60" theme="dark" margins="{top=2, bottom=2, left=2, right=2}">
+  <script><![CDATA[
+local ROLES = {A = {"zA30"}, B = {"zB26"}, BOLD = {"zA30"}, BT = {"zBT27"}, C = {"zC31", "zC33"}, E = {"zE3", "zE5", "zE7", "zE9", "zE11", "zE13", "zE15", "zE17", "zE19", "zE21", "zE23"}, F = {"zF2", "zF4", "zF6", "zF8", "zF10", "zF12", "zF14", "zF16", "zF18", "zF20", "zF22"}, K = {"zK24", "zK28"}, KT = {"zKT25", "zKT29"}, Q = {"zQ1"}, V = {"zV32", "zV34"}};
+local SIZES = {zA30 = 14, zBT27 = 12, zC31 = 10, zC33 = 10, zE11 = 13, zE13 = 13, zE15 = 13, zE17 = 13, zE19 = 13, zE21 = 13, zE23 = 13, zE3 = 13, zE5 = 13, zE7 = 13, zE9 = 13, zKT25 = 13, zKT29 = 12, zV32 = 12, zV34 = 12};
+
+require("ffd20.lua"); require("ffd20_calc.lua"); require("ffd20_roll.lua"); require("ffd20_theme.lua");
+local root = nil;
+
+local function attach()
+	if sheet == nil then return; end;
+	local r = NDB.getRoot(sheet);
+	if r == root then return; end;
+	if root ~= nil then FFD.unregisterItemForm(root, self); end;
+	root = r;
+	self._ffdSheet = r;
+	FFD.registerItemForm(r, self, ROLES, SIZES);
+end;
+
+function self:_root() return root or (sheet and NDB.getRoot(sheet)); end;
+
+-- dono de uma lista aninhada (ex.: o companheiro de um ataque de companheiro)
+function self:_comp()
+	local l = sheet and NDB.getParent(sheet);
+	return l and NDB.getParent(l);
+end;
+
+function self:_ffdListChanged() end;
+
+function self:_remove(what)
+	local node = sheet;
+	if node == nil then return; end;
+	Dialogs.confirmYesNo("Remover " .. what .. "?", function(ok)
+		if ok then NDB.deleteNode(node); end;
+	end);
+end;
+
+function self:_jobMenu(cb, fieldName)
+	if sheet == nil then return; end;
+	local names = FFD.jobNames(self:_root());
+	if #names == 0 then showMessage("Cadastre os jobs na aba Jobs primeiro."); return; end;
+	Dialogs.choose("Origem (job)", names, function(ok, idx, txt)
+		if ok and sheet ~= nil then sheet[fieldName] = names[idx] or txt; end;
+	end);
+end;
+
+function self:_pop(pop, anchor)
+	if sheet == nil then return; end;
+	pop:setNodeObject(sheet);
+	pop:show("bottom", anchor);
+end;
+
+  ]]></script>
+    <rectangle name="zQ1" left="0" top="0" width="772" height="58" color="#22307E" strokeColor="#5A6BC0" strokeSize="1" xradius="4" yradius="4" cornerType="round" hitTest="false"/>
+    <rectangle name="zStripe" left="0" top="0" width="6" height="58" color="#888888" strokeSize="0" xradius="2" yradius="2" cornerType="round" hitTest="false"/>
+    <dataLink field="c_cor">
+      <event name="onChange"><![CDATA[local c = sheet and sheet.c_cor; if c == nil or c == "" then c = "#00000000"; end; self.zStripe.color = c;]]></event>
+    </dataLink>
+    <rectangle name="zF2" left="12" top="4" width="138" height="24" color="#0F1A55" strokeColor="#5A6BC0" strokeSize="1" xradius="3" yradius="3" cornerType="round" hitTest="false"/>
+    <edit name="zE3" left="15" top="5" width="132" height="22" field="nome" transparent="true" fontSize="13" horzTextAlign="leading" textPrompt="Garra, Mordida..."/>
+    <rectangle name="zF4" left="155" top="4" width="100" height="24" color="#0F1A55" strokeColor="#5A6BC0" strokeSize="1" xradius="3" yradius="3" cornerType="round" hitTest="false"/>
+    <comboBox name="zE5" left="157" top="5" width="96" height="22" field="tipo" items="{&quot;Natural prim.&quot;, &quot;Natural sec.&quot;, &quot;Arma&quot;, &quot;Distância&quot;}" values="{&quot;primario&quot;, &quot;secundario&quot;, &quot;arma&quot;, &quot;dist&quot;}" transparent="true" fontSize="13" hint="Secundário: −5 no ataque e metade da For no dano"/>
+    <rectangle name="zF6" left="260" top="4" width="54" height="24" color="#0F1A55" strokeColor="#5A6BC0" strokeSize="1" xradius="3" yradius="3" cornerType="round" hitTest="false"/>
+    <comboBox name="zE7" left="262" top="5" width="50" height="22" field="atr" items="{&quot;auto&quot;, &quot;FOR&quot;, &quot;DES&quot;, &quot;CON&quot;, &quot;INT&quot;, &quot;SAB&quot;, &quot;CAR&quot;}" values="{&quot;&quot;, &quot;FOR&quot;, &quot;DES&quot;, &quot;CON&quot;, &quot;INT&quot;, &quot;SAB&quot;, &quot;CAR&quot;}" transparent="true" fontSize="13"/>
+    <rectangle name="zF8" left="319" top="4" width="36" height="24" color="#0F1A55" strokeColor="#5A6BC0" strokeSize="1" xradius="3" yradius="3" cornerType="round" hitTest="false"/>
+    <edit name="zE9" left="322" top="5" width="30" height="22" field="qtd" transparent="true" fontSize="13" horzTextAlign="center" type="number" textPrompt="1" hint="Quantos ataques iguais (2 garras = 2)"/>
+    <rectangle name="zF10" left="360" top="4" width="36" height="24" color="#0F1A55" strokeColor="#5A6BC0" strokeSize="1" xradius="3" yradius="3" cornerType="round" hitTest="false"/>
+    <edit name="zE11" left="363" top="5" width="30" height="22" field="outros" transparent="true" fontSize="13" horzTextAlign="center" type="number"/>
+    <rectangle name="zF12" left="401" top="4" width="64" height="24" color="#0F1A55" strokeColor="#5A6BC0" strokeSize="1" xradius="3" yradius="3" cornerType="round" hitTest="false"/>
+    <edit name="zE13" left="404" top="5" width="58" height="22" field="danoDados" transparent="true" fontSize="13" horzTextAlign="center" textPrompt="1d6"/>
+    <rectangle name="zF14" left="470" top="4" width="66" height="24" color="#0F1A55" strokeColor="#5A6BC0" strokeSize="1" xradius="3" yradius="3" cornerType="round" hitTest="false"/>
+    <comboBox name="zE15" left="472" top="5" width="62" height="22" field="atrDano" items="{&quot;auto&quot;, &quot;For&quot;, &quot;For ×1,5&quot;, &quot;For ×0,5&quot;, &quot;nenhum&quot;}" values="{&quot;&quot;, &quot;FOR&quot;, &quot;FOR15&quot;, &quot;FOR05&quot;, &quot;nenhum&quot;}" transparent="true" fontSize="13"/>
+    <rectangle name="zF16" left="541" top="4" width="36" height="24" color="#0F1A55" strokeColor="#5A6BC0" strokeSize="1" xradius="3" yradius="3" cornerType="round" hitTest="false"/>
+    <edit name="zE17" left="544" top="5" width="30" height="22" field="danoOutros" transparent="true" fontSize="13" horzTextAlign="center" type="number"/>
+    <rectangle name="zF18" left="582" top="4" width="88" height="24" color="#0F1A55" strokeColor="#5A6BC0" strokeSize="1" xradius="3" yradius="3" cornerType="round" hitTest="false"/>
+    <comboBox name="zE19" left="584" top="5" width="84" height="22" field="elemento" items="{&quot;Físico&quot;, &quot;Fogo&quot;, &quot;Gelo&quot;, &quot;Vento&quot;, &quot;Terra&quot;, &quot;Raio&quot;, &quot;Água&quot;, &quot;Sagrado&quot;, &quot;Sombra&quot;, &quot;Não-elemental&quot;}" values="{&quot;fisico&quot;, &quot;fogo&quot;, &quot;gelo&quot;, &quot;vento&quot;, &quot;terra&quot;, &quot;raio&quot;, &quot;agua&quot;, &quot;sagrado&quot;, &quot;sombra&quot;, &quot;nao&quot;}" transparent="true" fontSize="13"/>
+    <rectangle name="zF20" left="675" top="4" width="34" height="24" color="#0F1A55" strokeColor="#5A6BC0" strokeSize="1" xradius="3" yradius="3" cornerType="round" hitTest="false"/>
+    <edit name="zE21" left="678" top="5" width="28" height="22" field="critMin" transparent="true" fontSize="13" horzTextAlign="center" type="number" textPrompt="20"/>
+    <rectangle name="zF22" left="714" top="4" width="30" height="24" color="#0F1A55" strokeColor="#5A6BC0" strokeSize="1" xradius="3" yradius="3" cornerType="round" hitTest="false"/>
+    <edit name="zE23" left="717" top="5" width="24" height="22" field="critMult" transparent="true" fontSize="13" horzTextAlign="center" type="number" textPrompt="2"/>
+    <rectangle name="zK24" left="744" top="4" width="24" height="24" color="#FFFFFF0A" strokeColor="#8C9BE0" strokeSize="1" xradius="3" yradius="3" cornerType="round" cursor="handPoint">
+      <event name="onClick"><![CDATA[self:_remove("este ataque");]]></event>
+    </rectangle>
+    <label name="zKT25" left="744" top="4" width="24" height="24" text="×" fontSize="13" horzTextAlign="center" vertTextAlign="center" hitTest="false" wordWrap="false" textTrimming="none"/>
+    <rectangle name="zB26" left="12" top="32" width="74" height="22" color="#F2C14E" strokeColor="#F2C14E" strokeSize="1" xradius="3" yradius="3" cornerType="round" cursor="handPoint">
+      <event name="onClick"><![CDATA[FFD.compAttack(self:_root(), self:_comp(), sheet, false);]]></event>
+    </rectangle>
+    <label name="zBT27" left="12" top="32" width="74" height="22" text="Atacar" fontSize="12" horzTextAlign="center" vertTextAlign="center" hitTest="false" wordWrap="false" textTrimming="none"/>
+    <rectangle name="zK28" left="90" top="32" width="90" height="22" color="#FFFFFF0A" strokeColor="#8C9BE0" strokeSize="1" xradius="3" yradius="3" cornerType="round" cursor="handPoint">
+      <event name="onClick"><![CDATA[FFD.compAttack(self:_root(), self:_comp(), sheet, true);]]></event>
+    </rectangle>
+    <label name="zKT29" left="90" top="32" width="90" height="22" text="Ataque total" fontSize="12" horzTextAlign="center" vertTextAlign="center" hitTest="false" wordWrap="false" textTrimming="none"/>
+    <label name="zA30" left="188" top="32" width="150" height="22" field="c_atqTxt" fontSize="14" horzTextAlign="leading" vertTextAlign="center" textTrimming="character" wordWrap="false" fontStyle="bold" hitTest="false"/>
+    <label name="zC31" left="340" top="32" width="36" height="22" text="dano" fontSize="10" horzTextAlign="trailing" vertTextAlign="center" textTrimming="character" wordWrap="false" hitTest="false"/>
+    <label name="zV32" left="380" top="32" width="220" height="22" field="c_danoTxt" fontSize="12" horzTextAlign="leading" vertTextAlign="center" textTrimming="character" wordWrap="false" hitTest="false"/>
+    <label name="zC33" left="602" top="32" width="44" height="22" text="crítico" fontSize="10" horzTextAlign="trailing" vertTextAlign="center" textTrimming="character" wordWrap="false" hitTest="false"/>
+    <label name="zV34" left="650" top="32" width="110" height="22" field="c_critTxt" fontSize="12" horzTextAlign="leading" vertTextAlign="center" textTrimming="character" wordWrap="false" hitTest="false"/>
+  <event name="onScopeNodeChanged"><![CDATA[attach();]]></event>
+  <event name="onNodeReady"><![CDATA[attach();]]></event>
+</form>

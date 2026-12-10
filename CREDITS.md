@@ -22,5 +22,5 @@ Os SVGs originais estão em `assets/icons/<autor>/`.
 ## Fontes (Ficha FFd20)
 
 A Ficha Final Fantasy d20 (`plugins/FFd20_Sheet/fonts`) embute **Marcellus SC**
-(Astigmatic), **Barlow Condensed** (Jeremy Tribby) e **VT323** (Peter Hull),
-todas sob a **SIL Open Font License 1.1**. As licenças estão junto das fontes.
+(Astigmatic), **Barlow Condensed** (Jeremy Tribby), **VT323** (Peter Hull) e
+**Jersey 10** (The Soft Type Project Authors), todas sob a **SIL Open Font License 1.1**. As licenças estão junto das fontes.

@@ -36,11 +36,15 @@ def lua_block(name):
 
 
 ELEMENTS = re.findall(r'\{id = "(\w+)",\s*nome = "([^"]+)",\s*cor = "(#\w+)"\}', lua_block("ELEMENTS"))
-STATUS = re.findall(r'nome = "([^"]+)", grupo', lua_block("STATUS_PRESETS"))
 BONUS_TYPES = re.findall(r'"([^"]+)"', re.search(r"FFD\.BONUS_TYPES = \{(.*?)\};", LUA, re.S).group(1))
-HAB_TIPOS = re.findall(r'\{id = "(\w+)",\s*nome = "([^"]+)"\}', lua_block("HAB_TIPOS"))
+HAB_LISTS = {k: re.findall(r'\{id = "(\w+)",\s*nome = "([^"]+)"\}', v)
+             for k, v in re.findall(r'\n\t(\w+) = \{(.*?)\n\t\},', lua_block("HAB_LISTS"), re.S)}
+FEAT_FONTES = re.findall(r'\{id = "(\w+)",\s*nome = "([^"]+)"\}', lua_block("FEAT_FONTES"))
+MAGIC_SLOTS = re.findall(r'\{id = "(\w*)",\s*nome = "([^"]+)"\}', lua_block("MAGIC_SLOTS"))
+BUFF_TARGETS = re.findall(r'\{id = "(\w+)",\s*nome = "([^"]+)"\}', lua_block("BUFF_TARGETS"))
 SIZES_L = re.findall(r'\{id = "(\w+)",\s*nome = "([^"]+)"', lua_block("SIZES"))
 AFF = ["fogo", "gelo", "vento", "terra", "raio", "agua", "sagrado", "sombra"]
+AFF_ITEMS = ["normal", "fraqueza ×1,5", "forte ×0,5", "imune", "absorve"]
 ELEM = {e[0]: e for e in ELEMENTS}
 
 THEME_LUA = open(os.path.join(PLUGIN, "ffd20_theme.lua"), encoding="utf-8").read()
@@ -129,7 +133,7 @@ class Form:
         self.emit('<event name="%s"><![CDATA[%s]]></event>' % (name, code))
 
     # ---- containers ----
-    def group(self, x, y, w, h, name=None, visible=True):
+    def group(self, x, y, w, h, name=None, visible=True, tag="layout"):
         f = self
 
         class G:
@@ -137,7 +141,7 @@ class Form:
                 d = {"name": name, "left": x, "top": y, "width": w, "height": h}
                 if not visible:
                     d["visible"] = "false"
-                f.emit("<layout %s>" % f.attrs(d))
+                f.emit("<%s %s>" % (tag, f.attrs(d)))
                 f.depth += 1
                 ax, ay = f.abs(x, y)
                 f.origin.append((ax, ay))
@@ -147,7 +151,7 @@ class Form:
             def __exit__(s, *a):
                 f.origin.pop()
                 f.depth -= 1
-                f.emit("</layout>")
+                f.emit("</%s>" % tag)
                 f.prev.append(("group_end", 0, 0, 0, 0, name, "", {}))
 
         return G()
@@ -196,6 +200,8 @@ class Form:
               onclick=None, name=None, bold=False, wrap=False, vert=None):
         n = name or self.nm(role)
         self.reg(role, n, size)
+        if bold:
+            self.reg("BOLD", n)
         h = h or (size + 8)
         d = {"name": n, "left": x, "top": y, "width": w, "height": h, "text": text, "field": field,
              "fontSize": size, "horzTextAlign": align, "vertTextAlign": vert or "center",
@@ -207,8 +213,8 @@ class Form:
         self.pv("text", x, y, w, h, role, text if text is not None else "{%s}" % field, size=size, align=align, click=bool(onclick))
         return n
 
-    def cap(self, x, y, w, text, align="leading", size=11, **k):
-        return self.label(x, y, w, text=text, role="C", size=size, align=align, **k)
+    def cap(self, x, y, w, text, align="leading", size=11, role="C", **k):
+        return self.label(x, y, w, text=text, role=role, size=size, align=align, **k)
 
     def val(self, x, y, w, field, size=14, align="leading", role="V", **k):
         return self.label(x, y, w, field=field, role=role, size=size, align=align, **k)
@@ -342,16 +348,21 @@ class Form:
         self.pv("field", x, y, w, h, "F", "imagem")
         return n
 
-    def record_list(self, x, y, w, h, field, template, layout="vertical", sort=None, name=None, item_form=None):
+    def record_list(self, x, y, w, h, field, template, layout="vertical", sort=None, name=None, item_form=None,
+                    onselect=None, onend=None):
         n = name or self.nm("L")
         ev = []
         if sort:
             ev.append(("onCompare", sort))
+        if onselect:
+            ev.append(("onSelect", onselect))
+        if onend:
+            ev.append(("onEndEnumeration", onend))
         ev.append(("onItemAdded", "self:_ffdListChanged();"))
         ev.append(("onItemRemoved", "self:_ffdListChanged();"))
         self.tag("recordList", {"name": n, "left": x, "top": y, "width": w, "height": h, "field": field,
                                 "templateForm": template, "layout": layout, "autoHeight": "false",
-                                "minQt": 0, "selectable": "false"}, body=ev)
+                                "minQt": 0, "selectable": "true" if onselect else "false"}, body=ev)
         self.pv("list", x, y, w, h, "L", template, form=item_form, layout=layout)
         self.lists.append(n)
         return n
@@ -424,6 +435,12 @@ local function attach()
 end;
 
 function self:_root() return root or (sheet and NDB.getRoot(sheet)); end;
+
+-- dono de uma lista aninhada (ex.: o companheiro de um ataque de companheiro)
+function self:_comp()
+	local l = sheet and NDB.getParent(sheet);
+	return l and NDB.getParent(l);
+end;
 
 function self:_ffdListChanged() end;
 
@@ -521,17 +538,31 @@ def build_job():
     f.num(col(52, "MP tab."), 6, 52, "mpTabela", hint="MP da tabela da classe no nível atual")
     f.button(1020 - 30, 6, 24, "×", 'self:_remove("este job");', h=24, hint="Remover")
     # linha 2
-    f.val(12, 38, 470, "c_info", size=12, role="A")
-    f.cap(490, 38, 40, "TR", size=10, align="trailing")
-    f.val(534, 38, 110, "c_tr", size=12)
-    f.cap(646, 38, 30, "PV", size=10, align="trailing")
-    f.val(680, 38, 40, "c_pv", size=12)
-    f.cap(722, 38, 30, "MP", size=10, align="trailing")
-    f.val(756, 38, 40, "c_mp", size=12)
-    f.cap(798, 38, 82, "magia máx.", size=10, align="trailing")
-    f.num(884, 38, 36, "nvMagiaManual", h=22, size=12, hint="Sobrescreve o nível máximo de magia (deixe vazio para automático)")
-    f.cap(922, 38, 52, "PV rol.", size=10, align="trailing")
-    f.num(976, 38, 38, "pvRolados", h=22, size=12, hint="Soma dos PV rolados depois do 1º nível (modo 'rolado')")
+    f.val(12, 38, 360, "c_info", size=12, role="A")
+    f.cap(376, 38, 26, "TR", size=10, align="trailing")
+    f.val(406, 38, 96, "c_tr", size=12)
+    f.cap(504, 38, 24, "PV", size=10, align="trailing")
+    f.val(532, 38, 34, "c_pv", size=12)
+    f.cap(568, 38, 24, "MP", size=10, align="trailing")
+    f.val(596, 38, 34, "c_mp", size=12)
+    f.cap(632, 38, 58, "nív. mág.", size=10, align="trailing")
+    f.num(694, 38, 34, "nvMagiaManual", h=22, size=12, hint="Sobrescreve o nível máximo de magia (deixe vazio para automático)")
+    # só aparece com "PV por nível: Rolado" (aba Jobs)
+    with f.group(736, 36, 282, 26, name="zRol", visible=False):
+        f.cap(0, 2, 70, "DV rolados", size=10, align="trailing")
+        f.field(74, 2, 140, "pvRolagens", h=22, size=12, prompt="ex.: 5, 7, 3", name="zRolF")
+        f.button(218, 2, 58, "Rolar", "FFD.rollHitDie(self:_root(), sheet);", h=22, size=11,
+                 hint="Rola 1 dado de vida deste job e anota o resultado")
+    f.scripts.append('''
+self._ffdRefresh = function()
+	local r = self:_root();
+	if r == nil or sheet == nil then return; end;
+	local rolado = FFD.S(r.c_pvRolado) == "1" and not FFD.B(sheet.subjob);
+	self.zRol.visible = rolado;
+	local info = FFD.S(sheet.c_rolInfo);
+	self.zRolF.hint = "Um número por nível (separe com vírgula). " .. info;
+	self.zRolF.fontColor = info:find("confira", 1, true) and "#FF5A4E" or FFD.themeOf(r).text;
+end;''')
     JOB_COLS.extend(cols)
     return f
 
@@ -555,7 +586,7 @@ def build_skill():
     f.datalink(["treinada", "acp", "c_bloqueada"], '''
 		if sheet == nil then return; end;
 		local t = {};
-		if FFD.B(sheet.treinada) then t[#t + 1] = "†"; end;
+		if FFD.B(sheet.treinada) then t[#t + 1] = "*"; end;
 		if FFD.B(sheet.acp) then t[#t + 1] = "•"; end;
 		self.zFlag.text = table.concat(t);
 		self.zFlag.hint = (FFD.B(sheet.treinada) and "Só treinada. " or "") .. (FFD.B(sheet.acp) and "Sofre penalidade de armadura." or "");
@@ -576,12 +607,14 @@ def build_skill():
 
 # --- Ataques -----------------------------------------------------------------
 ATK_COLS = []
+TWF = [("—", ""), ("Principal −6", "m6"), ("Principal (outra leve) −4", "m4"), ("Inábil −10", "o10"),
+       ("Inábil leve −8", "o8"), ("Com talento −4", "t4"), ("Com talento, leve −2", "t2")]
 
 
 def build_attack():
-    f = new_item("frmFFAtaque", 1020, 66)
-    f.subpanel(0, 0, 1020, 64)
-    f.stripe(0, 0, 6, 64, name="zStripe")
+    f = new_item("frmFFAtaque", 1020, 84)
+    f.subpanel(0, 0, 1020, 82)
+    f.stripe(0, 0, 6, 82, name="zStripe")
     stripe_link(f, "zStripe", "c_cor")
     x = 12
     cols = []
@@ -597,7 +630,7 @@ def build_attack():
     f.combo(col(104, "Tipo"), 6, 104, "tipo", ["Corpo a corpo", "Distância", "Toque", "Toque dist."], ["corpo", "dist", "toque", "toqueDist"])
     f.combo(col(56, "Atq."), 6, 56, "atrAtq", ["auto", "FOR", "DES", "CON", "INT", "SAB", "CAR"], ["", "FOR", "DES", "CON", "INT", "SAB", "CAR"],
             hint="Atributo do ataque (auto: For corpo a corpo, Des à distância)")
-    f.combo(col(74, "Dano"), 6, 74, "atrDano", ["auto", "For", "For ×1,5", "For ×½", "Des", "Car", "Int", "Sab", "nenhum"],
+    f.combo(col(74, "Dano"), 6, 74, "atrDano", ["auto", "For", "For ×1,5", "For ×0,5", "Des", "Car", "Int", "Sab", "nenhum"],
             ["", "FOR", "FOR15", "FOR05", "DES", "CAR", "INT", "SAB", "nenhum"], hint="Atributo no dano (Swordskills usam Car)")
     f.num(col(40, "Aprim."), 6, 40, "aprim", hint="Bônus de aprimoramento (ataque e dano)")
     f.num(col(40, "+Atq"), 6, 40, "atqOutros", hint="Outros bônus de ataque")
@@ -606,27 +639,75 @@ def build_attack():
     f.combo(col(104, "Elemento"), 6, 104, "elemento", [e[1] for e in ELEMENTS], [e[0] for e in ELEMENTS])
     f.num(col(38, "Dec."), 6, 38, "critMin", prompt="20", hint="Margem de ameaça (ex.: 19 para 19–20)")
     f.num(col(38, "×"), 6, 38, "critMult", prompt="2", hint="Multiplicador de crítico")
-    f.button(1020 - 58, 6, 26, "…", "self:_pop(self.popAtk, self.zMore);", h=24, name="zMore", hint="Mais opções")
+    f.button(1020 - 120, 6, 88, "Modificar", "self:_pop(self.popAtk, self.zMore);", h=24, name="zMore",
+             hint="Talentos, itens, magias, duas armas, Tiro Rápido, dano extra...")
     f.button(1020 - 30, 6, 24, "×", 'self:_remove("este ataque");', h=24)
     # linha 2
     f.button(12, 36, 84, "Atacar", "FFD.attack(self:_root(), sheet, false);", h=24, kind="B", hint="Um ataque")
-    f.button(100, 36, 100, "Ataque total", "FFD.attack(self:_root(), sheet, true);", h=24, hint="Todos os ataques iterativos")
+    f.button(100, 36, 100, "Ataque total", "FFD.attack(self:_root(), sheet, true);", h=24, hint="Todos os ataques do turno")
     f.val(210, 36, 180, "c_atqTxt", size=16, role="A", h=24, bold=True)
     f.cap(392, 36, 40, "dano", size=10, align="trailing", h=24)
     f.val(436, 36, 250, "c_danoTxt", size=13, h=24)
     f.cap(688, 36, 46, "crítico", size=10, align="trailing", h=24)
-    f.val(738, 36, 90, "c_critTxt", size=13, h=24)
-    f.cap(830, 36, 70, "munição", size=10, align="trailing", h=24)
-    f.num(904, 36, 50, "municao", h=24, hint="Deixe vazio se não usar munição")
+    f.val(738, 36, 130, "c_critTxt", size=13, h=24)
+    f.cap(870, 36, 70, "munição", size=10, align="trailing", h=24)
+    f.num(944, 36, 50, "municao", h=24, hint="Deixe vazio se não usar munição")
+    # linha 3: modificadores ligados
+    f.val(12, 62, 1000, "c_modsTxt", size=11, role="C", h=18)
 
     def pop(p):
-        p.check(12, 40, 220, "unico", "Ataque único (sem iterativos)")
-        p.check(12, 66, 220, "naoProf", "Sem proficiência (−4)")
-        p.cap(12, 96, 150, "Dano extra (não multiplica)", size=11)
-        p.field(12, 114, 220, "danoExtra", prompt="ex.: 1d6")
-        p.cap(250, 40, 150, "Alcance / notas", size=11)
-        p.text_editor(250, 58, 210, 80, "notas")
-    f.popup("popAtk", 472, 152, pop, title="Ataque")
+        # coluna 1: quantidade de ataques
+        p.cap(12, 36, 220, "Ataques", size=12, role="A")
+        p.check(12, 56, 230, "unico", "Ataque único (sem iterativos)")
+        p.check(12, 80, 230, "naoProf", "Sem proficiência (−4)")
+        p.check(12, 104, 230, "tiroRapido", "Tiro Rápido (+1 ataque, −2)")
+        p.check(12, 128, 230, "tiroMultiplo", "Tiro Múltiplo (2 flechas no 1º)")
+        p.cap(12, 156, 150, "Limite de iterativos", size=11)
+        p.num(170, 154, 50, "limiteIter", hint="Máximo de ataques pelo BBA (vazio = todos)")
+        p.cap(12, 184, 150, "Ataques extras", size=11)
+        p.num(120, 182, 44, "atqExtraQtd", hint="Ex.: Rajada de Golpes, armas naturais extras")
+        p.cap(166, 184, 12, "−", size=11, align="center")
+        p.num(180, 182, 40, "atqExtraPen", hint="Penalidade em todos os ataques por causa dos extras")
+        p.cap(12, 212, 150, "Duas armas", size=11)
+        p.combo(12, 230, 208, "duasArmas", [t[0] for t in TWF], [t[1] for t in TWF])
+        p.cap(12, 260, 150, "Incrementos de distância", size=11)
+        p.num(170, 258, 50, "incrementos", hint="−2 por incremento depois do primeiro")
+        p.cap(12, 288, 150, "Arco composto (For)", size=11)
+        p.num(170, 286, 50, "composto", hint="Limite de For no dano; For menor que o limite = −2 no ataque")
+
+        # coluna 2: bônus por fonte
+        x2 = 250
+        p.cap(x2, 36, 230, "Bônus por fonte", size=12, role="A")
+        p.cap(x2 + 90, 56, 50, "Ataque", size=10, align="center")
+        p.cap(x2 + 146, 56, 50, "Dano", size=10, align="center")
+        for i, (t, a, d) in enumerate([("Talentos", "talAtq", "talDano"), ("Itens", "itAtq", "itDano"),
+                                       ("Magias", "mgAtq", "mgDano")]):
+            y = 74 + i * 30
+            p.cap(x2, y + 3, 86, t, size=11)
+            p.num(x2 + 90, y, 50, a)
+            p.num(x2 + 146, y, 50, d)
+        p.cap(x2, 168, 230, "Alcance / notas", size=11)
+        p.field(x2, 186, 196, "alcance", prompt="ex.: 30 ft, alcance 10 ft")
+        p.text_editor(x2, 216, 196, 94, "notas", size=12)
+
+        # coluna 3: dano e crítico
+        x3 = 470
+        p.cap(x3, 36, 230, "Dano extra (não multiplica)", size=12, role="A")
+        p.cap(x3, 58, 90, "Dados extras", size=11)
+        p.field(x3 + 96, 56, 110, "danoExtra", align="center", prompt="1d6")
+        p.cap(x3, 88, 90, "Precisão", size=11)
+        p.field(x3 + 96, 86, 110, "precisao", align="center", prompt="ataque furtivo")
+        p.cap(x3, 118, 90, "Energia", size=11)
+        p.field(x3 + 96, 116, 50, "energia", align="center", prompt="1d6")
+        p.combo(x3 + 150, 116, 56, "energiaEl", [e[1][:4] for e in ELEMENTS], [e[0] for e in ELEMENTS])
+        p.cap(x3, 156, 230, "Crítico", size=12, role="A")
+        p.cap(x3, 178, 90, "Confirmação", size=11)
+        p.num(x3 + 96, 176, 50, "critConf", hint="Bônus só na rolagem de confirmação")
+        p.cap(x3, 208, 90, "Dano no crítico", size=11)
+        p.field(x3 + 96, 206, 110, "critExtra", align="center", prompt="ex.: 1d10")
+        p.cap(x3, 240, 210, "Detalhamento do bônus", size=11)
+        p.val(x3, 258, 210, "c_atqDetalhe", size=10, wrap=True, h=52)
+    f.popup("popAtk", 694, 322, pop, title="Modificadores do ataque")
     ATK_COLS.extend(cols)
     return f
 
@@ -689,12 +770,13 @@ def build_spell():
     return f
 
 
-# --- Habilidades / talentos --------------------------------------------------
-HAB_COLS = []
+# --- Habilidades de classe, feats, raça e traços -------------------------------
+HAB_COLS = {}
+HAB_FORMS = {"habClasse": "frmFFHab", "feats": "frmFFFeat", "racas": "frmFFTraco"}
 
 
-def build_ability():
-    f = new_item("frmFFHab", 1020, 32)
+def build_ability(lst):
+    f = new_item(HAB_FORMS[lst], 1020, 32)
     f.subpanel(0, 0, 1020, 30)
     f.stripe(0, 0, 6, 30, name="zStripe")
     stripe_link(f, "zStripe", "c_cor")
@@ -708,31 +790,40 @@ def build_ability():
         x += w + 6
         return cx
 
-    f.combo(col(158, "Tipo", "leading"), 3, 158, "tipo", [t[1] for t in HAB_TIPOS], [t[0] for t in HAB_TIPOS])
-    f.field(col(250, "Nome", "leading"), 3, 250, "nome", prompt="Nome")
-    job_origin(f, col(130, "Origem", "leading"), 3, 130)
-    f.check(col(86, "Equipada"), 4, 86, "equipada", "equipada", hint="Marque as habilidades equipadas/ativas (útil para Freelancer e jobs com escolhas)")
+    tipos = HAB_LISTS[lst]
+    f.combo(col(150, "Tipo", "leading"), 3, 150, "tipo", [t[1] for t in tipos], [t[0] for t in tipos])
+    f.field(col(250 if lst != "racas" else 330, "Nome", "leading"), 3, 250 if lst != "racas" else 330, "nome", prompt="Nome")
+    if lst == "feats":
+        f.combo(col(116, "Fonte", "leading"), 3, 116, "fonte", [t[1] for t in FEAT_FONTES], [t[0] for t in FEAT_FONTES],
+                hint="Só feats de 'Nível' contam no limite de 1 + 1 a cada 2 níveis")
+    if lst != "racas":
+        job_origin(f, col(130, "Job", "leading"), 3, 130)
+    if lst == "habClasse":
+        f.num(col(36, "Nív."), 3, 36, "nivel", hint="Nível do job em que a habilidade foi obtida")
+    f.check(col(80, "Equipada"), 4, 80, "equipada", "equipada",
+            hint="Marque o que está equipado/ativo agora. Conta contra os Espaços (aba Jobs) — útil para Freelancer.")
     ux = col(96, "Usos")
     f.num(ux, 3, 40, "usados", hint="Usados")
     f.cap(ux + 40, 3, 14, "/", align="center", h=24)
     f.num(ux + 56, 3, 40, "usosMax", hint="Usos por dia/recarga (vazio = ilimitado)")
-    f.combo(col(90, "Recarga"), 3, 90, "recarga", ["dia", "encontro", "manual"], ["dia", "encontro", "manual"])
-    f.button(col(64, ""), 3, 64, "Usar", "FFD.useAbility(self:_root(), sheet);", h=24)
+    if lst != "feats":
+        f.combo(col(84, "Recarga"), 3, 84, "recarga", ["dia", "encontro", "manual"], ["dia", "encontro", "manual"])
+    f.button(col(56, ""), 3, 56, "Usar", "FFD.useAbility(self:_root(), sheet);", h=24)
     f.button(1020 - 58, 3, 26, "…", "self:_pop(self.popHab, self.zMore);", h=24, name="zMore")
-    f.button(1020 - 30, 3, 24, "×", 'self:_remove("esta habilidade");', h=24)
+    f.button(1020 - 30, 3, 24, "×", 'self:_remove("este item");', h=24)
 
     def pop(p):
-        p.check(12, 40, 300, "bonus", "Talento bônus (não conta no limite)")
-        p.cap(12, 70, 80, "Ação", size=11)
-        p.field(90, 68, 170, "acao", prompt="padrão, rápida...")
-        p.cap(270, 70, 80, "Fórmula", size=11)
-        p.field(340, 68, 160, "formula", prompt="ex.: 2d6+4")
-        p.cap(12, 100, 300, "Resumo (vai para o chat)", size=11)
-        p.field(12, 118, 488, "resumo")
-        p.cap(12, 150, 300, "Descrição / pré-requisitos", size=11)
-        p.text_editor(12, 168, 488, 110, "descricao")
-    f.popup("popHab", 512, 292, pop, title="Habilidade")
-    HAB_COLS.extend(cols)
+        p.cap(12, 40, 80, "Ação", size=11)
+        p.field(90, 38, 170, "acao", prompt="padrão, rápida...")
+        p.cap(270, 40, 80, "Fórmula", size=11)
+        p.field(340, 38, 160, "formula", prompt="ex.: 2d6+4")
+        p.cap(12, 70, 300, "Resumo (vai para o chat)", size=11)
+        p.field(12, 88, 488, "resumo")
+        p.cap(12, 120, 300, "Pré-requisitos / descrição", size=11)
+        p.text_editor(12, 138, 488, 110, "descricao")
+    title = {"habClasse": "Habilidade de classe", "feats": "Feat", "racas": "Traço"}[lst]
+    f.popup("popHab", 512, 262, pop, title=title)
+    HAB_COLS[lst] = cols
     return f
 
 
@@ -823,7 +914,7 @@ def build_item():
     f.field(col(212, "Item", "leading"), 3, 212, "nome", prompt="Item")
     f.num(col(40, "Qtd"), 3, 40, "qtd", prompt="1")
     f.num(col(44, "Peso"), 3, 44, "peso", kind="float")
-    f.check(col(22, "∅"), 4, 22, "semPeso", "", hint="Não conta no peso (guardado em outro lugar)")
+    f.check(col(22, "S/P"), 4, 22, "semPeso", "", hint="Sem peso: não conta na carga (guardado em outro lugar)")
     f.field(col(80, "Efeito"), 3, 80, "efeito", align="center", prompt="2d8+5")
     f.combo(col(62, "Em"), 3, 62, "efeitoAlvo", ["—", "PV", "MP"], ["", "pv", "mp"], hint="Usar aplica o resultado em PV ou MP")
     f.button(col(60, ""), 3, 60, "Usar", "FFD.useItem(self:_root(), sheet);", h=24)
@@ -838,13 +929,13 @@ def build_item():
     return f
 
 
-# --- Matéria --------------------------------------------------------------------
+# --- Materia --------------------------------------------------------------------
 def build_materia():
     f = new_item("frmFFMateria", 334, 92)
     f.subpanel(0, 0, 334, 90)
     f.stripe(6, 8, 10, 74, name="zStripe")
     stripe_link(f, "zStripe", "c_cor")
-    f.field(24, 6, 196, "nome", prompt="Matéria")
+    f.field(24, 6, 196, "nome", prompt="Materia")
     f.combo(224, 6, 106, "tipo", ["Magia", "Comando", "Suporte", "Independente", "Invocação"],
             ["magia", "comando", "suporte", "independente", "invocacao"])
     f.cap(24, 36, 40, "Nível", size=10)
@@ -854,19 +945,24 @@ def build_materia():
     f.num(24, 62, 70, "ap", h=22, size=12, hint="AP atual")
     f.num(98, 62, 70, "apMax", h=22, size=12, hint="AP para o próximo nível")
     f.bar(172, 66, 126, 14, "c_apBarra", "c_apBarraMax", "XP")
-    f.button(302, 60, 28, "×", 'self:_remove("esta matéria");', h=24)
+    f.button(302, 60, 28, "×", 'self:_remove("esta materia");', h=24)
     return f
 
 
-# --- Efeitos --------------------------------------------------------------------
-EF_COLS = []
+# --- Itens mágicos (wondrous items) ----------------------------------------------
+MAG_COLS = []
 
 
-def build_effect():
-    f = new_item("frmFFEfeito", 1020, 58)
-    f.subpanel(0, 0, 1020, 56)
-    f.stripe(0, 0, 6, 56, name="zStripe")
-    f.datalink(["grupo"], 'local g = sheet and sheet.grupo; self.zStripe.color = (g == "bom") and "#4CC46B" or ((g == "mau") and "#E0524A" or "#8C9BE0");')
+def build_magic_item():
+    f = new_item("frmFFItemMag", 1020, 32)
+    f.subpanel(0, 0, 1020, 30)
+    f.stripe(0, 0, 6, 30, name="zStripe")
+    f.datalink(["c_conflito", "equipado"], '''
+		if sheet == nil then return; end;
+		local c = "#00000000";
+		if sheet.c_conflito == "1" then c = "#E0524A"; elseif FFD.B(sheet.equipado) then c = "#4CC46B"; end;
+		self.zStripe.color = c;
+		self.zStripe.hint = sheet.c_conflito == "1" and "Dois itens equipados no mesmo espaço" or "";''')
     x = 12
     cols = []
 
@@ -877,51 +973,105 @@ def build_effect():
         x += w + 6
         return cx
 
-    f.check(col(24, "On"), 4, 24, "ativo", "", hint="Ativo")
-    f.field(col(200, "Efeito", "leading"), 3, 200, "nome", prompt="Efeito / status")
-    f.num(col(46, "Rod."), 3, 46, "duracao", hint="Rodadas restantes (vazio = indefinido)")
-    f.combo(col(116, "Tipo de bônus"), 3, 116, "tipo", BONUS_TYPES, BONUS_TYPES)
-    for fid, t in [("atq", "Atq"), ("dano", "Dano"), ("ca", "CA"), ("tr", "TR"), ("per", "Períc."), ("ini", "Inic."), ("desl", "Desl.")]:
-        f.num(col(42, t), 3, 42, fid)
-    f.field(col(80, "Por rodada"), 3, 80, "porRodada", align="center", prompt="1d6")
-    f.button(1020 - 58, 3, 26, "…", "self:_pop(self.popEf, self.zMore);", h=24, name="zMore")
-    f.button(1020 - 30, 3, 24, "×", 'self:_remove("este efeito");', h=24)
-    f.field(42, 30, 960, "notas", h=22, size=12, prompt="Notas")
+    f.combo(col(104, "Espaço", "leading"), 3, 104, "slot", [m[1] for m in MAGIC_SLOTS], [m[0] for m in MAGIC_SLOTS])
+    f.check(col(24, "Eq."), 4, 24, "equipado", "", hint="Equipado: os efeitos contam na ficha")
+    f.field(col(230, "Item", "leading"), 3, 230, "nome", prompt="vazio")
+    f.val(col(372, "Efeitos", "leading"), 3, 372, "c_efeitos", size=12, role="A", h=24)
+    cx_ = col(96, "Cargas")
+    f.num(cx_, 3, 40, "cargasUsadas", hint="Cargas usadas")
+    f.cap(cx_ + 40, 3, 14, "/", align="center", h=24)
+    f.num(cx_ + 56, 3, 40, "cargasMax", hint="Cargas por dia (vazio = sem cargas)")
+    f.button(col(60, ""), 3, 60, "Usar", "FFD.useMagicItem(self:_root(), sheet);", h=24, hint="Ativar (gasta 1 carga)")
+    f.button(1020 - 58, 3, 26, "…", "self:_pop(self.popMag, self.zMore);", h=24, name="zMore", hint="Efeitos e detalhes")
+    f.button(1020 - 30, 3, 24, "×", 'self:_remove("este item");', h=24)
 
     def pop(p):
-        p.cap(12, 40, 300, "Atributos", size=11)
-        for i, a in enumerate(["FOR", "DES", "CON", "INT", "SAB", "CAR"]):
-            p.cap(12 + i * 62, 58, 30, a, size=10)
-            p.num(40 + i * 62, 56, 32, a, h=22, size=12)
-        p.cap(12, 88, 300, "Testes e magia", size=11)
-        for i, (fid, t) in enumerate([("fort", "Fort"), ("ref", "Ref"), ("von", "Von"), ("cd", "CD"), ("nc", "NC")]):
-            p.cap(12 + i * 74, 106, 34, t, size=10)
-            p.num(46 + i * 74, 104, 34, fid, h=22, size=12)
-        p.cap(12, 138, 160, "Por rodada aplica", size=11)
-        p.combo(140, 136, 70, "porRodadaTipo", ["dano", "cura"], ["dano", "cura"])
-        p.combo(214, 136, 120, "elemento", ["—"] + [e[1] for e in ELEMENTS[1:]], [""] + [e[0] for e in ELEMENTS[1:]])
-        p.combo(338, 136, 76, "grupo", ["bom", "mau", "outro"], ["bom", "mau", "outro"])
-        p.check(12, 166, 200, "extraAtq", "Ataque extra (Haste)")
-        p.check(12, 190, 200, "semLimite", "Impede Limit Break")
-        p.check(220, 166, 200, "silencio", "Impede magias (Silence)")
-    f.popup("popEf", 432, 224, pop, title="Efeito")
-    EF_COLS.extend(cols)
+        p.cap(12, 36, 300, "Efeitos na ficha (quando equipado)", size=12, role="A")
+        alvos = [("", "—")] + BUFF_TARGETS
+        for k in range(1, 4):
+            y = 56 + (k - 1) * 30
+            p.combo(12, y, 150, "alvo%d" % k, [a[1] for a in alvos], [a[0] for a in alvos])
+            p.num(168, y, 46, "valor%d" % k)
+            p.combo(220, y, 140, "tipo%d" % k, BONUS_TYPES, BONUS_TYPES)
+        p.cap(12, 148, 350, "Bônus do mesmo tipo não acumulam (vale o maior), como no PF1e.", size=10, wrap=True, h=28)
+        x2 = 380
+        for i, (t, fld, kind) in enumerate([("NC", "nc", "number"), ("Preço", "preco", "text"), ("Peso", "peso", "float")]):
+            p.cap(x2, 58 + i * 30, 50, t, size=11)
+            p.field(x2 + 52, 56 + i * 30, 100, fld, align="center", kind=kind)
+        p.cap(x2, 150, 60, "Recarga", size=11)
+        p.combo(x2 + 52, 148, 100, "recarga", ["manual", "dia"], ["manual", "dia"])
+        p.cap(12, 182, 300, "Ativação (vai para o chat)", size=11)
+        p.field(12, 200, 380, "ativacao", prompt="ex.: lança Haste em si mesmo")
+        p.field(400, 200, 132, "formula", align="center", prompt="fórmula")
+        p.cap(12, 232, 300, "Descrição", size=11)
+        p.text_editor(12, 250, 520, 90, "descricao", size=12)
+    f.popup("popMag", 546, 354, pop, title="Item mágico")
+    MAG_COLS.extend(cols)
     return f
 
 
 # --- Companheiros ---------------------------------------------------------------
-def build_companion():
-    f = new_item("frmFFCompanheiro", 508, 150)
-    f.subpanel(0, 0, 508, 146)
-    f.field(8, 6, 250, "nome", prompt="Companheiro / invocação / montaria")
-    f.field(262, 6, 206, "tipo", prompt="tipo")
-    f.button(476, 6, 26, "×", 'self:_remove("este companheiro");', h=24)
-    for i, (fid, t) in enumerate([("pv", "PV"), ("pvMax", "máx"), ("ca", "CA"), ("ini", "Inic."), ("desl", "Desl.")]):
-        f.cap(8 + i * 98, 38, 34, t, size=10, align="trailing")
-        f.num(46 + i * 98, 36, 54, fid, h=22, size=12)
-    f.cap(8, 64, 80, "Ataques", size=10)
-    f.field(8, 80, 494, "ataques", h=22, size=12, prompt="Mordida +5 (1d6+3)")
-    f.text_editor(8, 106, 494, 36, "notas", size=12)
+def build_comp_selector():
+    f = new_item("frmFFCompSel", 236, 50)
+    f.subpanel(0, 0, 236, 48)
+    f.image(4, 4, 40, 40, "avatar", name="zAv", editable=False)
+    f.val(50, 4, 150, "nome", size=14, h=22)
+    f.val(50, 26, 150, "c_resumo", size=10, role="C", h=18)
+    f.button(206, 12, 24, "×", 'self:_remove("este companheiro");', h=24)
+    return f
+
+
+COMP_ATK_COLS = []
+
+
+def build_comp_attack():
+    f = new_item("frmFFCompAtaque", 772, 60)
+    f.subpanel(0, 0, 772, 58)
+    f.stripe(0, 0, 6, 58, name="zStripe")
+    stripe_link(f, "zStripe", "c_cor")
+    x = 12
+    cols = []
+
+    def col(w, title, al="center"):
+        nonlocal x
+        cols.append((x, w, title, al))
+        cx = x
+        x += w + 5
+        return cx
+
+    f.field(col(138, "Ataque", "leading"), 4, 138, "nome", prompt="Garra, Mordida...")
+    f.combo(col(100, "Tipo"), 4, 100, "tipo", ["Natural prim.", "Natural sec.", "Arma", "Distância"],
+            ["primario", "secundario", "arma", "dist"], hint="Secundário: −5 no ataque e metade da For no dano")
+    f.combo(col(54, "Atq."), 4, 54, "atr", ["auto", "FOR", "DES", "CON", "INT", "SAB", "CAR"], ["", "FOR", "DES", "CON", "INT", "SAB", "CAR"])
+    f.num(col(36, "Qtd"), 4, 36, "qtd", prompt="1", hint="Quantos ataques iguais (2 garras = 2)")
+    f.num(col(36, "+Atq"), 4, 36, "outros")
+    f.field(col(64, "Dados"), 4, 64, "danoDados", align="center", prompt="1d6")
+    f.combo(col(66, "Dano"), 4, 66, "atrDano", ["auto", "For", "For ×1,5", "For ×0,5", "nenhum"], ["", "FOR", "FOR15", "FOR05", "nenhum"])
+    f.num(col(36, "+Dano"), 4, 36, "danoOutros")
+    f.combo(col(88, "Elemento"), 4, 88, "elemento", [e[1] for e in ELEMENTS], [e[0] for e in ELEMENTS])
+    f.num(col(34, "Dec."), 4, 34, "critMin", prompt="20")
+    f.num(col(30, "×"), 4, 30, "critMult", prompt="2")
+    f.button(772 - 28, 4, 24, "×", 'self:_remove("este ataque");', h=24)
+    f.button(12, 32, 74, "Atacar", "FFD.compAttack(self:_root(), self:_comp(), sheet, false);", h=22, kind="B", size=12)
+    f.button(90, 32, 90, "Ataque total", "FFD.compAttack(self:_root(), self:_comp(), sheet, true);", h=22, size=12)
+    f.val(188, 32, 150, "c_atqTxt", size=14, role="A", h=22, bold=True)
+    f.cap(340, 32, 36, "dano", size=10, align="trailing", h=22)
+    f.val(380, 32, 220, "c_danoTxt", size=12, h=22)
+    f.cap(602, 32, 44, "crítico", size=10, align="trailing", h=22)
+    f.val(650, 32, 110, "c_critTxt", size=12, h=22)
+    COMP_ATK_COLS.extend(cols)
+    return f
+
+
+def build_comp_skill():
+    f = new_item("frmFFCompPericia", 372, 30)
+    f.field(2, 3, 170, "nome", prompt="Perícia")
+    f.combo(176, 3, 58, "atr", ["—", "FOR", "DES", "CON", "INT", "SAB", "CAR"], ["", "FOR", "DES", "CON", "INT", "SAB", "CAR"],
+            hint="Atributo somado (deixe — se o bônus já for o total)")
+    f.num(238, 3, 40, "bonus", hint="Graduações + outros (sem o atributo, se escolheu um)")
+    f.label(282, 1, 56, field="c_totalTxt", role="X", size=16, align="center", h=28,
+            onclick="FFD.compSkill(self:_root(), self:_comp(), sheet);", hint="Rolar")
+    f.button(342, 3, 24, "×", 'self:_remove("esta perícia");', h=24, size=12)
     return f
 
 
@@ -937,15 +1087,16 @@ TABS = [
     ("hab", "Habilidades", None),
     ("magia", "Magia", "opt"),
     ("itens", "Itens", None),
-    ("materia", "Matéria", "opt"),
-    ("efeitos", "Efeitos", "opt"),
+    ("magicos", "Itens mágicos", "opt"),
+    ("materia", "Materia", "opt"),
+    ("comp", "Companheiros", "opt"),
     ("notas", "Notas", None),
     ("tema", "Aparência", None),
 ]
 
 
 def tab_width(t):
-    return 18 + int(len(t) * 8.6)
+    return 16 + int(len(t) * 8.0)
 
 
 def build_main():
@@ -984,10 +1135,9 @@ def build_main():
 			if n ~= nil and sheet ~= nil then sheet.xp = (tonumber(sheet.xp) or 0) + n; end;
 		end);''', h=22, size=12, hint="Somar XP")
     f.val(200, 130, 258, "c_xpTxt", size=11, role="C", align="center", h=16)
-    f.cap(170, 152, 60, "Rodada", size=10)
-    f.val(222, 148, 40, "rodada", size=15, align="center", h=24)
-    f.button(266, 148, 120, "Próxima rodada", "FFD.nextRound(sheet);", h=24, size=12, hint="Diminui durações e aplica dano/cura por rodada")
-    f.label(392, 148, 136, field="c_efeitosAtivos", role="C", size=10, wrap=True, h=30)
+    f.cap(170, 152, 44, "Bônus", size=10)
+    f.label(214, 148, 314, field="c_buffsResumo", role="C", size=10, wrap=True, h=32,
+            hint="Buffs temporários, nível negativo e itens mágicos equipados (aba Personagem / Itens mágicos)")
 
     # PV / MP / LB
     x0 = 542
@@ -1017,7 +1167,7 @@ def build_main():
     f.big(x1 + 120, 16, 72, "c_lbTxt", size=17, align="trailing", hint="Usos de Limit Break restantes / por dia")
     f.label(x1 + 8, 42, 120, field="c_lbEstado", role="A", size=12, name="zLbEstado", bold=True, h=18)
     f.stripe(x1 + 1, 74, 198, 3, name="zLbGlow", color="#F08A2E")
-    f.button(x1 + 128, 46, 64, "Recup.", "FFD.recuperate(sheet);", h=22, size=11, hint="Recuperar: gasta 1 uso, cura o maior entre Con e ¼ do PV máx.")
+    f.button(x1 + 128, 46, 64, "Recup.", "FFD.recuperate(sheet);", h=22, size=11, hint="Recuperar: gasta 1 uso, cura o maior entre Con e 1/4 do PV máx.")
 
     def statbox(x, y, w, cap, field, click=None, hint=None, size=20):
         f.subpanel(x, y, w, 46)
@@ -1037,7 +1187,7 @@ def build_main():
     for tid, txt, opt in TABS:
         w = tab_width(txt)
         lab = "tab_" + tid
-        f.label(tx, 198 - 4, w, text=txt, role="TAB", size=14, align="center", h=26, name=lab,
+        f.label(tx, 198 - 4, w, text=txt, role="TAB", size=13, align="center", h=26, name=lab,
                 onclick='FFD.selectTab(self, "%s");' % tid)
         f.stripe(tx + 6, 198 + 20, w - 12, 3, name="mk_" + tid, color="#F2C14E")
         tabs_lua.append('{id = "%s", w = %d, opt = %s}' % (tid, w, "true" if opt else "nil"))
@@ -1105,20 +1255,39 @@ def build_main():
             f.cap(x, y + 4, 128, t, size=10, align="center")
             f.label(x, y + 20, 128, field=fld, role="X", size=18, align="center", h=28, hint=hint)
 
-        info(cx, cy + 38, "Talentos", "c_talTxt", "Talentos escolhidos / disponíveis (1 + 1 a cada 2 níveis + bônus)")
+        info(cx, cy + 38, "Feats por nível", "c_featTxt", "Feats de nível escolhidos / disponíveis (1 + 1 a cada 2 níveis). "
+             "Feats bônus (raça, classe) ficam fora dessa conta.")
         info(cx + 134, cy + 38, "Graduações", "c_gradTxt", "Graduações usadas / disponíveis")
         info(cx + 268, cy + 38, "Aumentos de atrib.", "c_aumentos", "Aumentos de atributo (1 a cada 4 níveis)")
         info(cx + 402, cy + 38, "Espaços equipados", "c_espTxt", "Habilidades marcadas como equipadas / espaços")
         f.cap(cx, cy + 104, 230, "Bônus situacional em testes", size=11)
         f.num(cx + 230, cy + 100, 50, "testeSituacional", h=26, hint="Somado a testes de atributo, TR e perícias até você apagar")
 
-        cx, cy = f.panel(580, Y2, 492, 208, title="Rolagens")
-        f.check(cx, cy, 460, "opcComoPersonagem", "Enviar mensagens como o personagem (nome e avatar)")
-        f.check(cx, cy + 26, 460, "opcSecreta", "Rolagens secretas (só eu e o mestre)")
-        f.check(cx, cy + 52, 460, "opcAvisoLB", "Avisar no chat quando o Limit Break ficar disponível")
-        f.cap(cx, cy + 84, 464, "Clique no nome de um atributo, TR, perícia ou na iniciativa para rolar. "
-                                 "Valores calculados ficam em destaque; o resto é editável.", size=11, wrap=True, h=40)
-        f.cap(cx, cy + 128, 464, "Fora de uma mesa, as rolagens aparecem numa janela.", size=11)
+        cx, cy = f.panel(580, Y2, 492, 208, title="Buffs temporários", right=90)
+        f.button(1072 - 96, Y2 + 6, 80, "Limpar", '''
+			Dialogs.confirmYesNo("Zerar os buffs temporários e o nível negativo?", function(ok)
+				if not ok or sheet == nil then return; end;
+				NDB.beginUpdate(sheet);
+				for _, k in ipairs(FFD.TEMP_BUFFS) do sheet["bf_" .. k] = nil; end;
+				sheet.nvNeg = nil; sheet.bf_haste = false; sheet.bf_cursed = false; sheet.bf_silencio = false;
+				NDB.endUpdate(sheet);
+			end);''', h=24, size=12)
+        grid = [[("bf_atq", "Ataque"), ("bf_dano", "Dano"), ("bf_ca", "CA"), ("bf_tr", "Todas TR"), ("bf_fort", "Fort"),
+                 ("bf_ref", "Ref"), ("bf_von", "Von")],
+                [("bf_per", "Perícias"), ("bf_teste", "Testes atr."), ("bf_ini", "Inic."), ("bf_desl", "Desl. ft"),
+                 ("bf_cd", "CD mag."), ("bf_nc", "NC"), ("nvNeg", "Nív. neg.")]]
+        hints = {"nvNeg": "Nível negativo: −1 em ataques, BMC, DMC, TR, perícias, testes e NC; −5 PV cada",
+                 "bf_teste": "Testes de atributo", "bf_nc": "Nível de conjurador", "bf_cd": "CD das magias"}
+        for r, row in enumerate(grid):
+            for i, (fld, t) in enumerate(row):
+                x = cx + i * 67
+                y = cy + r * 48
+                f.cap(x, y, 62, t, size=10, align="center", hint=hints.get(fld))
+                f.num(x, y + 16, 62, fld, h=26, size=14, hint=hints.get(fld))
+        f.check(cx, cy + 98, 100, "bf_haste", "Haste", hint="+1 ataque, +1 CA (esquiva), +1 Ref, +30 ft, 1 ataque extra no ataque total")
+        f.check(cx + 106, cy + 98, 150, "bf_cursed", "Cursed (sem LB)", hint="Impede Limit Breaks")
+        f.check(cx + 262, cy + 98, 150, "bf_silencio", "Silence", hint="Impede magias")
+        f.label(cx, cy + 124, 466, field="c_buffsResumo", role="A", size=11, wrap=True, h=36)
 
     # =========================== COMBATE ===========================
     with page("combate"):
@@ -1190,20 +1359,20 @@ def build_main():
 
         # ataques
         Y3 = Y2 + 84
-        cx, cy = f.panel(8, Y3, 1064, 300, title="Ataques", right=120)
+        cx, cy = f.panel(8, Y3, 1064, 420, title="Ataques", right=120)
         f.button(1072 - 128, Y3 + 6, 112, "+ Ataque", 'self.lstAtaques:append();', h=24, size=12)
         item_header(f, 18, cy, ATK_COLS)
-        f.record_list(18, cy + 16, 1044, 300 - 38 - 24, "ataques", "frmFFAtaque", name="lstAtaques", item_form="frmFFAtaque")
+        f.record_list(18, cy + 16, 1044, 420 - 38 - 24, "ataques", "frmFFAtaque", name="lstAtaques", item_form="frmFFAtaque")
 
         # afinidades
-        Y4 = Y3 + 308
+        Y4 = Y3 + 428
         cx, cy = f.panel(8, Y4, 1064, 104, title="Afinidades elementais")
         for i, el in enumerate(AFF):
             e = ELEM[el]
             x = cx + i * 130
             f.stripe(x, cy + 2, 6, 58, color=e[2])
             f.cap(x + 10, cy, 110, e[1], size=12)
-            f.combo(x + 10, cy + 18, 114, "af_" + el, ["normal", "fraqueza ×1,5", "forte ½", "imune", "absorve"],
+            f.combo(x + 10, cy + 18, 114, "af_" + el, AFF_ITEMS,
                     ["", "fraco", "forte", "imune", "absorve"], size=12, h=22)
             f.cap(x + 10, cy + 44, 60, "resist.", size=10)
             f.num(x + 66, cy + 42, 58, "afr_" + el, h=20, size=11)
@@ -1217,7 +1386,7 @@ def build_main():
         f.record_list(18, cy + 16, 1044, 300 - 38 - 22, "jobs", "frmFFJob", name="lstJobs", item_form="frmFFJob")
 
         Y2 = Y + 308
-        cx, cy = f.panel(8, Y2, 520, 236, title="Totais")
+        cx, cy = f.panel(8, Y2, 520, 260, title="Totais")
         tot = [("Nível de personagem", "c_nivel"), ("Nível do sub job", "c_nivelSub"), ("PV máximos", "c_pvMax"),
                ("MP máximos", "c_mpMax"), ("Limit Breaks / dia", "c_lbMax"), ("Limiar do Limit", "c_lbLimiar")]
         for i, (t, fld) in enumerate(tot):
@@ -1227,15 +1396,19 @@ def build_main():
             f.cap(x, y + 4, 160, t, size=10, align="center")
             f.big(x, y + 20, 160, fld, size=22)
         f.label(cx, cy + 134, 496, field="c_pvDetalhe", role="C", size=11, wrap=True, h=34)
-        f.cap(cx, cy + 170, 496, "Sub job: nível = metade do nível de personagem (mín. 1). Ele não soma BBA, TR, PV nem perícias; "
+        f.label(cx, cy + 166, 496, field="c_pvRolAviso", role="A", size=11, h=18)
+        f.cap(cx, cy + 186, 496, "Sub job: nível = metade do nível de personagem (mín. 1). Ele não soma BBA, TR, PV nem perícias; "
                                  "se o job principal conjura, o sub job dá metade do MP bônus.", size=10, wrap=True, h=30)
 
-        cx, cy = f.panel(536, Y2, 536, 236, title="Regras e opções")
-        f.cap(cx, cy + 3, 110, "PV por nível", size=11)
-        f.combo(cx + 110, cy, 180, "opcPV", ["Média (PFS)", "Máximo", "Rolado"], ["pfs", "max", "rolado"])
+        cx, cy = f.panel(536, Y2, 536, 260, title="Regras e opções")
+        f.cap(cx, cy + 3, 110, "PV por nível", size=12, role="A")
+        f.combo(cx + 110, cy, 150, "opcPV", ["Média (PFS)", "Máximo", "Rolado"], ["pfs", "max", "rolado"],
+                hint="Rolado: cada job ganha um campo 'DV rolados' com botão para rolar")
+        f.check(cx + 270, cy + 1, 240, "opcPV1Rolado", "Rolar também o 1º nível", size=11,
+                hint="Por padrão o 1º nível de personagem é o máximo do dado")
         opts = [("fcbPV", "PV classe fav."), ("fcbPericia", "Perícia classe fav."), ("pvOutros", "PV outros"),
                 ("mpExtra", "MP extra"), ("lbExtra", "Limit extra"), ("lbLimiar", "Limiar LB %"),
-                ("talentosBonus", "Talentos bônus"), ("gradExtra", "Graduações extra"), ("espacos", "Espaços equip.")]
+                ("cdOutros", "CD outros"), ("gradExtra", "Graduações extra"), ("espacos", "Espaços equip.")]
         for i, (fld, t) in enumerate(opts):
             x = cx + (i % 3) * 170
             y = cy + 32 + (i // 3) * 30
@@ -1246,7 +1419,7 @@ def build_main():
         f.check(cx, cy + 152, 250, "mortoVivo", "Morto-vivo (Car no PV e Fort)")
         f.check(cx + 256, cy + 152, 250, "quadrupede", "Quadrúpede (carga ×1,5)")
 
-        Y3 = Y2 + 244
+        Y3 = Y2 + 268
         cx, cy = f.panel(8, Y3, 1064, 260, title="Limit Breaks", right=440)
         f.label(1072 - 452, Y3 + 8, 110, field="c_lbTxt", role="X", size=16, align="trailing", h=22)
         f.cap(1072 - 338, Y3 + 10, 52, "usados", size=10, align="trailing")
@@ -1265,9 +1438,10 @@ def build_main():
         f.cap(1072 - 392, Y + 9, 56, "ACP", size=11, align="trailing")
         f.val(1072 - 332, Y + 6, 40, "c_acpTxt", size=15, align="center", h=24)
         f.button(1072 - 284, Y + 6, 148, "Lista padrão", '''
-			Dialogs.confirmYesNo("Adicionar a lista padrão de perícias do FFd20? (as atuais continuam)", function(ok)
-				if ok then FFD.seedSkills(sheet, true); end;
-			end);''', h=24, size=12, hint="Adiciona as perícias do FFd20")
+			local n = FFD.seedSkills(sheet, true);
+			if n > 0 then showMessage(n .. " perícias do FFd20 adicionadas.");
+			else showMessage("Todas as perícias padrão do FFd20 já estão na lista."); end;''', h=24, size=12,
+                 hint="Adiciona as perícias do FFd20 que faltam (não duplica)")
         f.button(1072 - 128, Y + 6, 112, "+ Perícia", 'self.lstPericias:append();', h=24, size=12)
         hdr = [(2, 22, "Cl.", "center"), (26, 196, "Perícia", "leading"), (226, 56, "Atr.", "center"), (286, 40, "Grad.", "center"),
                (330, 40, "Outros", "center"), (374, 56, "Total", "center")]
@@ -1276,28 +1450,55 @@ def build_main():
         f.record_list(18, cy + 16, 1044, 720 - 38 - 44, "pericias", "frmFFPericia", layout="horizontalTiles",
                       name="lstPericias", item_form="frmFFPericia",
                       sort="return utils.compareStringPtBr(nodeA.nome, nodeB.nome);")
-        f.cap(cx, Y + 720 - 26, 1000, "† só treinada   • penalidade de armadura   Cl. = perícia de classe (+3 com graduação)   "
+        f.cap(cx, Y + 720 - 26, 1000, "* só treinada   • penalidade de armadura   Cl. = perícia de classe (+3 com graduação)   "
                                        "Clique no total para rolar.", size=11)
         H["pericias"] = Y + 720
 
     # =========================== HABILIDADES ===========================
-    with page("hab"):
-        cx, cy = f.panel(8, Y, 1064, 720, title="Habilidades e talentos", right=560)
-        f.cap(1072 - 570, Y + 9, 70, "Talentos", size=11, align="trailing")
-        f.label(1072 - 496, Y + 6, 80, field="c_talTxt", role="X", size=16, align="center", h=24)
-        f.cap(1072 - 412, Y + 9, 80, "Equipadas", size=11, align="trailing")
-        f.label(1072 - 328, Y + 6, 80, field="c_espTxt", role="X", size=16, align="center", h=24, name="zEsp")
-        f.button(1072 - 240, Y + 6, 104, "Ordenar", "self.lstHab:sort();", h=24, size=12, hint="Agrupa por tipo e nome")
-        f.button(1072 - 128, Y + 6, 112, "+ Habilidade", 'self.lstHab:append();', h=24, size=12)
-        item_header(f, 18, cy, HAB_COLS)
-        f.record_list(18, cy + 16, 1044, 720 - 38 - 44, "habilidades", "frmFFHab", name="lstHab", item_form="frmFFHab",
-                      sort='''local o = {talento = 1, combate = 2, meta = 3, classe = 4, jobtal = 5, comando = 6, racial = 7, traco = 8, outro = 9};
-				local a, b = o[nodeA.tipo or ""] or 10, o[nodeB.tipo or ""] or 10;
+    def sort_by(lst):
+        order = ", ".join('%s = %d' % (t[0], i + 1) for i, t in enumerate(HAB_LISTS[lst]))
+        return '''local o = {%s};
+				local a, b = o[nodeA.tipo or ""] or 99, o[nodeB.tipo or ""] or 99;
 				if a ~= b then return a - b; end;
-				return utils.compareStringPtBr(nodeA.nome, nodeB.nome);''')
-        f.cap(cx, Y + 720 - 26, 1000, "A faixa colorida mostra o job de origem. \"Equipada\" conta contra os Espaços (aba Jobs) — "
-                                       "útil para Freelancer e jobs que trocam habilidades.", size=11)
-        H["hab"] = Y + 720
+				return utils.compareStringPtBr(nodeA.nome, nodeB.nome);''' % order
+
+    with page("hab"):
+        # habilidades e talentos de classe (inclui comandos de sub job e escolhas de Freelancer)
+        cx, cy = f.panel(8, Y, 1064, 320, title="Habilidades e talentos de classe", right=470)
+        f.cap(1072 - 474, Y + 9, 120, "Equipadas / espaços", size=11, align="trailing",
+              hint="Habilidades marcadas como equipadas (nas três listas) / Espaços equip. (aba Jobs)")
+        f.label(1072 - 350, Y + 6, 90, field="c_espTxt", role="X", size=16, align="center", h=24, name="zEsp")
+        f.button(1072 - 244, Y + 6, 104, "Ordenar", "self.lstHab:sort();", h=24, size=12, hint="Agrupa por tipo e nome")
+        f.button(1072 - 136, Y + 6, 120, "+ Habilidade", 'self.lstHab:append();', h=24, size=12)
+        item_header(f, 18, cy, HAB_COLS["habClasse"])
+        f.record_list(18, cy + 16, 1044, 320 - 38 - 24, "habClasse", "frmFFHab", name="lstHab", item_form="frmFFHab",
+                      sort=sort_by("habClasse"))
+
+        # feats (talentos gerais do PF1e)
+        Yf = Y + 328
+        cx, cy = f.panel(8, Yf, 1064, 260, title="Feats", right=560)
+        f.cap(1072 - 570, Yf + 9, 110, "Por nível", size=11, align="trailing",
+              hint="Feats com fonte 'Nível' / 1 + 1 a cada 2 níveis de personagem")
+        f.label(1072 - 456, Yf + 6, 80, field="c_featTxt", role="X", size=16, align="center", h=24, name="zFeat")
+        f.label(1072 - 372, Yf + 6, 120, field="c_featBonusTxt", role="A", size=12, h=24,
+                hint="Feats bônus (racial, de classe, outros) não contam no limite")
+        f.button(1072 - 244, Yf + 6, 104, "Ordenar", "self.lstFeats:sort();", h=24, size=12)
+        f.button(1072 - 136, Yf + 6, 120, "+ Feat", 'self.lstFeats:append();', h=24, size=12)
+        item_header(f, 18, cy, HAB_COLS["feats"])
+        f.record_list(18, cy + 16, 1044, 260 - 38 - 24, "feats", "frmFFFeat", name="lstFeats", item_form="frmFFFeat",
+                      sort=sort_by("feats"))
+
+        # raça e traços
+        Yr = Yf + 268
+        cx, cy = f.panel(8, Yr, 1064, 210, title="Raça e traços", right=260)
+        f.button(1072 - 244, Yr + 6, 104, "Ordenar", "self.lstTracos:sort();", h=24, size=12)
+        f.button(1072 - 136, Yr + 6, 120, "+ Traço", 'self.lstTracos:append();', h=24, size=12)
+        item_header(f, 18, cy, HAB_COLS["racas"])
+        f.record_list(18, cy + 16, 1044, 210 - 38 - 24, "racas", "frmFFTraco", name="lstTracos", item_form="frmFFTraco",
+                      sort=sort_by("racas"))
+        f.cap(8, Yr + 216, 1064, "Feat = talento geral do PF1e (Ataque Poderoso, Iniciativa Aprimorada...). Talento de classe = escolha "
+                                 "do job (Mage Talent, Dragoon Talent...). A faixa colorida mostra o job de origem.", size=11)
+        H["hab"] = Yr + 240
 
     # =========================== MAGIA ===========================
     with page("magia"):
@@ -1368,46 +1569,166 @@ def build_main():
         f.text_editor(cx, cy, 332, 480 - 50, "tesouros", size=12)
         H["itens"] = Y + 718
 
-    # =========================== MATÉRIA ===========================
+    # =========================== ITENS MÁGICOS ===========================
+    with page("magicos"):
+        cx, cy = f.panel(8, Y, 1064, 720, title="Itens mágicos", right=260)
+        f.button(1072 - 244, Y + 6, 104, "Ordenar", "self.lstMagicos:sort();", h=24, size=12, hint="Pela ordem do corpo")
+        f.button(1072 - 136, Y + 6, 120, "+ Item mágico", 'self.lstMagicos:append();', h=24, size=12)
+        item_header(f, 18, cy, MAG_COLS)
+        f.record_list(18, cy + 16, 1044, 720 - 38 - 50, "itensMagicos", "frmFFItemMag", name="lstMagicos", item_form="frmFFItemMag",
+                      sort='''local a, b = FFD.SLOT_ORDER[nodeA.slot or ""] or 99, FFD.SLOT_ORDER[nodeB.slot or ""] or 99;
+				if a ~= b then return a - b; end;
+				return utils.compareStringPtBr(nodeA.nome, nodeB.nome);''')
+        f.cap(cx, Y + 720 - 32, 1040, "Equipados, os efeitos entram nos cálculos (bônus do mesmo tipo não acumulam). Faixa verde = "
+                                       "equipado; vermelha = dois itens no mesmo espaço. Peso conta na carga.", size=11, wrap=True, h=28)
+        H["magicos"] = Y + 720
+
+    # =========================== MATERIA ===========================
     with page("materia"):
-        cx, cy = f.panel(8, Y, 1064, 720, title="Matéria", right=360)
+        cx, cy = f.panel(8, Y, 1064, 720, title="Materia", right=360)
         f.check(1072 - 360, Y + 7, 230, "materiaVarias", "Várias sintonizadas", hint="Só informativo: a regra de sintonia fica com a mesa")
-        f.button(1072 - 128, Y + 6, 112, "+ Matéria", 'self.lstMateria:append();', h=24, size=12)
+        f.button(1072 - 128, Y + 6, 112, "+ Materia", 'self.lstMateria:append();', h=24, size=12)
         f.record_list(18, cy, 1044, 720 - 38 - 12, "materia", "frmFFMateria", layout="horizontalTiles", name="lstMateria",
                       item_form="frmFFMateria")
         H["materia"] = Y + 720
 
-    # =========================== EFEITOS ===========================
-    with page("efeitos"):
-        cx, cy = f.panel(8, Y, 1064, 102, title="Efeitos e status")
-        f.cap(cx, cy + 4, 60, "Status", size=11)
-        f.combo(cx + 56, cy, 250, "statusPreset", STATUS, [str(i + 1) for i in range(len(STATUS))])
-        f.button(cx + 312, cy, 110, "Adicionar", '''
-			local n = FFD.addStatus(sheet, sheet.statusPreset);
-			if n == nil then showMessage("Escolha um status na lista."); end;''', h=24, size=12, kind="B")
-        f.button(cx + 428, cy, 140, "Efeito em branco", 'local n = self.lstEfeitos:append(); if n then n.ativo = true; end;', h=24, size=12)
-        f.button(cx + 574, cy, 130, "Próxima rodada", "FFD.nextRound(sheet);", h=24, size=12)
-        f.cap(cx + 714, cy + 4, 56, "Rodada", size=11, align="trailing")
-        f.num(cx + 774, cy, 50, "rodada")
-        f.cap(cx + 836, cy + 4, 120, "Ativos", size=11, align="trailing")
-        f.big(cx + 960, cy - 4, 70, "c_nEfeitos", size=20)
-        f.label(cx, cy + 32, 1030, field="c_efeitosResumo", role="A", size=13, h=22)
+    # =========================== COMPANHEIROS ===========================
+    with page("comp"):
+        cx, cy = f.panel(8, Y, 250, 940, title="Companheiros")
+        f.button(cx, cy, 226, "+ Companheiro", '''
+			local n = self.lstComp:append();
+			if n ~= nil then self.lstComp.selectedNode = n; end;''', h=26, size=12, kind="B")
+        f.record_list(cx - 4, cy + 34, 236, 940 - 38 - 44, "companheiros", "frmFFCompSel", name="lstComp", item_form="frmFFCompSel",
+                      onselect='''
+				local n = self.lstComp.selectedNode;
+				self.boxComp.node = n;
+				self.boxComp.visible = n ~= nil;
+				self.zCompVazio.visible = n == nil;''',
+                      onend='''
+				if self.lstComp.selectedNode == nil and sheet ~= nil then
+					local nodes = NDB.getChildNodes(FFD.listNode(sheet, "companheiros"));
+					if nodes[1] ~= nil then self.lstComp.selectedNode = nodes[1]; end;
+				end;''')
+        f.label(268, Y + 40, 800, text="Crie um companheiro (avatar, eidolon, animal, montaria) e selecione-o na lista.",
+                role="C", size=13, align="center", name="zCompVazio")
+        with f.group(266, Y, 806, 940, name="boxComp", visible=False, tag="dataScopeBox"):
+            # identidade e recursos
+            cx, cy = f.panel(0, 0, 806, 190, title="Ficha")
+            f.image(cx, cy, 120, 138, "avatar")
+            f.field(cx + 130, cy, 290, "nome", h=30, size=18, prompt="Nome")
+            f.field(cx + 426, cy, 170, "tipo", h=30, prompt="avatar, eidolon, animal...")
+            f.combo(cx + 602, cy, 180, "tamanho", [s_[1] for s_ in SIZES_L], [s_[0] for s_ in SIZES_L])
+            f.cap(cx + 130, cy + 38, 60, "Espécie", size=11)
+            f.field(cx + 190, cy + 36, 160, "raca", h=24)
+            f.cap(cx + 358, cy + 38, 30, "DV", size=11)
+            f.field(cx + 386, cy + 36, 90, "dv", h=24, align="center", prompt="4d10")
+            f.cap(cx + 484, cy + 38, 70, "Alinham.", size=11)
+            f.field(cx + 552, cy + 36, 230, "alinhamento", h=24)
+            # PV
+            f.cap(cx + 130, cy + 70, 30, "PV", size=12, bold=True)
+            f.big(cx + 160, cy + 64, 150, "c_pvTxt", size=18, align="leading")
+            f.bar(cx + 130, cy + 96, 300, 12, "c_pvBarra", "c_pvBarraMax", "HP")
+            f.cap(cx + 314, cy + 70, 30, "atual", size=10, align="trailing")
+            f.num(cx + 348, cy + 66, 44, "pv", h=24)
+            f.cap(cx + 394, cy + 70, 32, "máx", size=10, align="trailing")
+            f.num(cx + 430, cy + 66, 44, "pvMax", h=24)
+            f.button(cx + 130, cy + 114, 70, "Dano", "self:_compDano(false);", h=24, size=12)
+            f.button(cx + 204, cy + 114, 70, "Cura", "self:_compDano(true);", h=24, size=12)
+            # MP
+            f.cap(cx + 500, cy + 70, 30, "MP", size=12, bold=True)
+            f.big(cx + 530, cy + 64, 110, "c_mpTxt", size=18, align="leading")
+            f.bar(cx + 500, cy + 96, 282, 12, "c_mpBarra", "c_mpBarraMax", "MP")
+            f.cap(cx + 640, cy + 70, 30, "atual", size=10, align="trailing")
+            f.num(cx + 674, cy + 66, 40, "mp", h=24)
+            f.cap(cx + 716, cy + 70, 26, "máx", size=10, align="trailing")
+            f.num(cx + 744, cy + 66, 38, "mpMax", h=24)
+            f.cap(cx + 290, cy + 118, 490, "Clique nos valores em destaque (atributos, TR, BMC, iniciativa) para rolar.", size=10)
 
-        cx, cy = f.panel(8, Y + 110, 1064, 610, title="Ativos e inativos")
-        item_header(f, 18, cy, EF_COLS)
-        f.record_list(18, cy + 16, 1044, 610 - 38 - 22, "efeitos", "frmFFEfeito", name="lstEfeitos", item_form="frmFFEfeito")
-        H["efeitos"] = Y + 720
+            # atributos
+            cx, cy = f.panel(0, 198, 236, 290, title="Atributos")
+            for i, a in enumerate(["FOR", "DES", "CON", "INT", "SAB", "CAR"]):
+                y = cy + i * 40
+                f.label(cx, y, 60, text=a, role="T", size=16, h=30, onclick='FFD.compAttr(sheet, self.boxComp.node, "%s");' % a,
+                        hint="Rolar teste")
+                f.num(cx + 64, y + 2, 60, a, h=28, size=14)
+                f.label(cx + 132, y, 72, field="c_%sModTxt" % a, role="A", size=18, align="center", h=30, bold=True,
+                        onclick='FFD.compAttr(sheet, self.boxComp.node, "%s");' % a)
+
+            # defesa
+            cx, cy = f.panel(244, 198, 290, 290, title="Defesa")
+            for i, (t, fld) in enumerate([("CA", "c_ca"), ("Toque", "c_caToque"), ("Surpr.", "c_caSurpreso")]):
+                f.subpanel(cx + i * 90, cy, 84, 52)
+                f.cap(cx + i * 90, cy + 2, 84, t, size=10, align="center")
+                f.big(cx + i * 90, cy + 16, 84, fld, size=20)
+            for i, (fld, t) in enumerate([("caNatural", "Nat."), ("caArmadura", "Arm."), ("caDeflexao", "Defl."),
+                                         ("caEsquiva", "Esq."), ("caOutros", "Out.")]):
+                f.cap(cx + i * 53, cy + 58, 48, t, size=10, align="center")
+                f.num(cx + i * 53, cy + 74, 48, fld, h=24)
+            for i, (key, t) in enumerate([("fort", "Fort"), ("ref", "Ref"), ("von", "Von")]):
+                y = cy + 108 + i * 34
+                f.label(cx, y, 56, field="c_%sTxt" % key, role="X", size=18, align="center", h=28,
+                        onclick='FFD.compSave(sheet, self.boxComp.node, "%s");' % key, hint="Rolar")
+                f.label(cx + 58, y + 2, 50, text=t, role="T", size=13, h=24,
+                        onclick='FFD.compSave(sheet, self.boxComp.node, "%s");' % key)
+                f.cap(cx + 112, y + 4, 36, "base", size=10, align="trailing")
+                f.num(cx + 150, y + 2, 40, key + "Base", h=24)
+                f.cap(cx + 192, y + 4, 34, "out.", size=10, align="trailing")
+                f.num(cx + 228, y + 2, 38, key + "Outros", h=24)
+            f.cap(cx, cy + 208, 160, "Bônus em todas as TR", size=10)
+            f.num(cx + 160, cy + 206, 40, "trOutros", h=22)
+            f.check(cx, cy + 230, 230, "mortoVivo", "Morto-vivo (Car na Fort)", size=11, h=20)
+
+            # ofensiva
+            cx, cy = f.panel(542, 198, 264, 290, title="Ofensiva")
+            f.cap(cx, cy + 4, 70, "BBA", size=11)
+            f.num(cx + 70, cy, 50, "bba", h=26)
+            rows = [("BMC", "c_bmcTxt", "bmcOutros", "FFD.compCMB(sheet, self.boxComp.node);"),
+                    ("DMC", "c_dmc", "dmcOutros", None),
+                    ("Inic.", "c_iniTxt", "iniOutros", "FFD.compInit(sheet, self.boxComp.node);")]
+            for i, (t, fld, o, click) in enumerate(rows):
+                y = cy + 34 + i * 34
+                f.cap(cx, y + 4, 70, t, size=11)
+                f.label(cx + 70, y, 60, field=fld, role="X", size=18, h=28, onclick=click, hint="Rolar" if click else None)
+                f.cap(cx + 132, y + 4, 40, "outros", size=10, align="trailing")
+                f.num(cx + 176, y + 2, 50, o, h=24)
+            f.cap(cx, cy + 142, 80, "Desloc.", size=11)
+            f.field(cx + 70, cy + 140, 170, "desl", h=24, prompt="30 ft, voo 60 ft")
+            f.cap(cx, cy + 172, 80, "Espaço", size=11)
+            f.field(cx + 70, cy + 170, 170, "espaco", h=24, prompt="5 ft / alcance 5 ft")
+            f.cap(cx, cy + 202, 80, "Sentidos", size=11)
+            f.field(cx + 70, cy + 200, 170, "sentidos", h=24, prompt="visão no escuro 60 ft")
+
+            # ataques
+            cx, cy = f.panel(0, 496, 806, 220, title="Ataques", right=130)
+            f.button(806 - 130, 502, 114, "+ Ataque", 'self.lstCompAtq:append();', h=24, size=12)
+            item_header(f, 10, cy, COMP_ATK_COLS)
+            f.record_list(10, cy + 16, 786, 220 - 38 - 24, "ataques", "frmFFCompAtaque", name="lstCompAtq",
+                          item_form="frmFFCompAtaque")
+
+            # perícias, especiais, afinidades
+            cx, cy = f.panel(0, 724, 396, 216, title="Perícias", right=120)
+            f.button(396 - 124, 730, 108, "+ Perícia", 'self.lstCompPer:append();', h=24, size=12)
+            f.record_list(10, cy, 380, 216 - 38 - 10, "pericias", "frmFFCompPericia", name="lstCompPer",
+                          item_form="frmFFCompPericia",
+                          sort="return utils.compareStringPtBr(nodeA.nome, nodeB.nome);")
+            cx, cy = f.panel(404, 724, 402, 216, title="Habilidades especiais e notas")
+            f.text_editor(cx, cy, 378, 108, "especiais", size=12)
+            f.cap(cx, cy + 114, 200, "Afinidades", size=11)
+            for i, el in enumerate(AFF):
+                e = ELEM[el]
+                x = cx + (i % 4) * 95
+                y = cy + 132 + (i // 4) * 24
+                f.stripe(x, y + 2, 4, 18, color=e[2])
+                f.combo(x + 6, y, 86, "af_" + el, [e[1][:5] + ": " + t for t in ["normal", "fraco", "forte", "imune", "absorve"]],
+                        ["", "fraco", "forte", "imune", "absorve"], size=11, h=22)
+        H["comp"] = Y + 940
 
     # =========================== NOTAS ===========================
     with page("notas"):
-        cx, cy = f.panel(8, Y, 528, 400, title="História e aparência")
-        f.rich(cx, cy, 504, 400 - 50, "historia")
-        cx, cy = f.panel(544, Y, 528, 400, title="Anotações")
-        f.rich(cx, cy, 504, 400 - 50, "anotacoes")
-        cx, cy = f.panel(8, Y + 408, 1064, 312, title="Companheiros e invocações", right=140)
-        f.button(1072 - 148, Y + 414, 132, "+ Companheiro", 'self.lstComp:append();', h=24, size=12)
-        f.record_list(18, cy, 1044, 312 - 38 - 12, "companheiros", "frmFFCompanheiro", layout="horizontalTiles",
-                      name="lstComp", item_form="frmFFCompanheiro")
+        cx, cy = f.panel(8, Y, 528, 720, title="História e aparência")
+        f.rich(cx, cy, 504, 720 - 50, "historia")
+        cx, cy = f.panel(544, Y, 528, 720, title="Anotações")
+        f.rich(cx, cy, 504, 720 - 50, "anotacoes")
         H["notas"] = Y + 720
 
     # =========================== APARÊNCIA ===========================
@@ -1431,11 +1752,11 @@ def build_main():
         f.image(cx, cy + 158, 200, 112, "th_bgImg", name="imgBgPick")
         f.cap(cx + 212, cy + 160, 90, "Opacidade %", size=11)
         f.num(cx + 302, cy + 158, 60, "th_bgImgOp", prompt="35")
-        f.cap(cx + 212, cy + 192, 290, "Abas visíveis", size=11)
-        f.check(cx + 212, cy + 210, 90, "th_ocultar_magia", "sem Magia", size=11)
-        f.check(cx + 304, cy + 210, 100, "th_ocultar_materia", "sem Matéria", size=11)
-        f.check(cx + 406, cy + 210, 100, "th_ocultar_efeitos", "sem Efeitos", size=11)
-        f.cap(cx + 212, cy + 238, 290, "Marque para esconder abas que sua mesa não usa.", size=10, wrap=True, h=30)
+        f.cap(cx + 212, cy + 192, 290, "Esconder abas que a mesa não usa", size=11)
+        f.check(cx + 212, cy + 210, 140, "th_ocultar_magia", "Magia", size=11)
+        f.check(cx + 356, cy + 210, 140, "th_ocultar_materia", "Materia", size=11)
+        f.check(cx + 212, cy + 232, 140, "th_ocultar_magicos", "Itens mágicos", size=11)
+        f.check(cx + 356, cy + 232, 140, "th_ocultar_comp", "Companheiros", size=11)
 
         cx, cy = f.panel(544, Y, 528, 330, title="Cores")
         for i, (kid, t) in enumerate(THEME_KEYS):
@@ -1454,8 +1775,16 @@ def build_main():
         f.bar(cx + 260, cy + 36, 240, 14, "c_mpBarra", "c_mpBarraMax", "MP")
         f.bar(cx + 520, cy + 36, 240, 14, "c_xpBarra", "c_xpBarraMax", "XP")
         f.cap(cx, cy + 60, 1000, "As cores ficam salvas na ficha: todos na mesa veem o mesmo visual. Fontes: Marcellus SC, Barlow "
-                                 "Condensed e VT323 (SIL Open Font License), embutidas no plugin.", size=10, wrap=True, h=30)
-        H["tema"] = Y + 468
+                                 "Condensed, VT323 e Jersey 10 (SIL Open Font License), embutidas no plugin.", size=10, wrap=True, h=30)
+
+        cx, cy = f.panel(8, Y + 476, 1064, 132, title="Chat e rolagens")
+        f.check(cx, cy, 500, "opcComoPersonagem", "Enviar mensagens como o personagem (nome e avatar)")
+        f.check(cx, cy + 26, 500, "opcSecreta", "Rolagens secretas (só eu e o mestre)")
+        f.check(cx, cy + 52, 500, "opcAvisoLB", "Avisar no chat quando o Limit Break ficar disponível")
+        f.cap(cx + 520, cy, 520, "Clique no nome de um atributo, TR, perícia ou na iniciativa para rolar. Valores calculados ficam "
+                                 "em destaque; o resto é editável. Fora de uma mesa, as rolagens aparecem numa janela.",
+              size=11, wrap=True, h=60)
+        H["tema"] = Y + 608
 
     page_h = max(v for v in H.values()) + 30
     total_h = PAGE_Y + 22 + page_h
@@ -1476,7 +1805,7 @@ def build_main():
         p.button(268, 104, 120, "Prévia", '''
 			local d, why = FFD.affinityDamage(sheet, sheet.dmgValor, sheet.dmgElem);
 			showMessage("Dano final: " .. d .. (why ~= "" and ("  (" .. why .. ")") or ""));''', h=28, hint="Mostra o dano depois das afinidades")
-        p.cap(12, 140, 376, "Fraqueza ×1,5 · forte ½ (mín. 1) depois da resistência · imune 0 · absorve cura. "
+        p.cap(12, 140, 376, "Fraqueza ×1,5 · forte ×0,5 (mín. 1) depois da resistência · imune 0 · absorve cura. "
                             "PV temporários absorvem primeiro.", size=10, wrap=True, h=30)
     f.popup("popDano", 400, 180, pop, title="Dano e cura")
 
@@ -1586,6 +1915,7 @@ local function paintState()
 	end;
 
 	self.zEsp.fontColor = FFD.S(sheet.c_espExcesso) == "1" and "#FF5A4E" or t.text;
+	self.zFeat.fontColor = FFD.S(sheet.c_featExcesso) == "1" and "#FF5A4E" or t.text;
 end;
 
 local function retheme()
@@ -1644,6 +1974,25 @@ function self:_dano(heal)
 	self.popDano:show("bottom", self.zPvTxt);
 end;
 
+-- dano/cura no companheiro selecionado (popups não pegam o escopo do dataScopeBox)
+function self:_compDano(heal)
+	local c = self.boxComp.node;
+	if c == nil or sheet == nil then return; end;
+
+	if heal then
+		Dialogs.inputQuery("Curar " .. FFD.compName(c), "Quantos PV?", "", function(v) FFD.compHeal(sheet, c, v); end);
+		return;
+	end;
+
+	local names = {};
+	for i, e in ipairs(FFD.ELEMENTS) do names[i] = e.nome; end;
+	Dialogs.choose("Elemento do dano", names, function(ok, idx)
+		if not ok then return; end;
+		local el = FFD.ELEMENTS[idx] and FFD.ELEMENTS[idx].id or "fisico";
+		Dialogs.inputQuery("Dano em " .. FFD.compName(c), "Quanto dano?", "", function(v) FFD.compDamage(sheet, c, v, el); end);
+	end);
+end;
+
 function self:_descanso()
 	Dialogs.choose("Descanso", {"8 horas (noite)", "Dia inteiro de repouso"}, function(ok, idx)
 		if ok and sheet ~= nil then FFD.rest(sheet, idx == 2); end;
@@ -1657,12 +2006,14 @@ end;
 # ----------------------------------------------------------------------------
 
 SAMPLE = {
-    "c_pvTxt": "38 / 52", "pvTemp": "+5 temp", "c_mpTxt": "21 / 30", "c_lbTxt": "2 / 2", "c_lbEstado": "PV ≤ 26",
-    "c_jobsResumo": "Mago Vermelho 6 · sub Ladrão 3", "c_nivel": "6", "c_xpTxt": "17.400 / 23.000", "rodada": "3",
-    "c_efeitosAtivos": "Haste, Protect", "c_ca": "18", "c_caToque": "13", "c_caSurpreso": "15", "c_iniTxt": "+4",
+    "c_pvTxt": "38 / 52", "pvTemp": "+5 temp", "c_mpTxt": "21 / 30", "c_lbTxt": "2 / 2", "c_lbEstado": "PV até 26",
+    "c_jobsResumo": "Mago Vermelho 6 · sub Ladrão 3", "c_nivel": "6", "c_xpTxt": "17.400 / 23.000",
+    "c_buffsResumo": "Ataque +2 · CA +2 · Reflexos +1 · Desloc. +30 · ataque extra", "c_featTxt": "3 / 3",
+    "c_featBonusTxt": "+1 bônus", "c_modsTxt": "Haste · +1d6 precisão", "c_efeitos": "CA +1 deflexão · Todas TR +1 resistência",
+    "c_cargasTxt": "", "c_resumo": "PV 30/42 · CA 19", "c_rolInfo": "", "c_pvRolAviso": "", "c_ca": "18", "c_caToque": "13", "c_caSurpreso": "15", "c_iniTxt": "+4",
     "c_deslCurto": "30 ft", "c_bba": "+4", "c_FOR": "12", "c_DES": "16", "c_CON": "14", "c_INT": "12", "c_SAB": "10",
     "c_CAR": "17", "c_FORModTxt": "+1", "c_DESModTxt": "+3", "c_CONModTxt": "+2", "c_INTModTxt": "+1", "c_SABModTxt": "+0",
-    "c_CARModTxt": "+3", "c_xpProx": "23.000", "c_talTxt": "3 / 4", "c_gradTxt": "30 / 36", "c_aumentos": "1",
+    "c_CARModTxt": "+3", "c_xpProx": "23.000", "c_gradTxt": "30 / 36", "c_aumentos": "1",
     "c_espTxt": "4 / 5", "c_caDetalhe": "10 + Arm 4 + Esc 0 + Des 3 + Tam 0 + Nat 0 + Defl 1 + Esq 0 + Outros 0",
     "c_maxDes": "4", "c_acpTxt": "-1", "c_falhaTxt": "15%", "c_armadurasTxt": "Couro batido, Anel de proteção",
     "c_fortTxt": "+6", "c_refTxt": "+8", "c_vonTxt": "+4", "c_fortBase": "2", "c_refBase": "5", "c_vonBase": "2",
@@ -1673,8 +2024,7 @@ SAMPLE = {
     "c_tr": "+5 / +2 / +2", "c_pv": "40", "c_mp": "21", "c_totalTxt": "+9", "c_atqTxt": "+8 / +8", "c_danoTxt": "1d6+1 fogo",
     "c_critTxt": "18–20/×2", "c_custoTxt": "2 MP", "c_cdTxt": "CD 15", "c_mpTxt2": "", "c_cj1Nome": "Mago Vermelho",
     "c_cj1Info": "NC 6 · CAR +3 · CD base 13 · Concentração +9 · até 2º · 21 MP", "c_peso": "38,5", "c_cargaEstado": "Leve",
-    "c_cargaLeve": "43", "c_cargaMedia": "86", "c_cargaPesada": "130", "c_nEfeitos": "2",
-    "c_efeitosResumo": "Ataque +1 · CA +3 · Reflexos +1 · Desloc. +30 · ataque extra", "c_xpAviso": "", "nome": "Ashe",
+    "c_cargaLeve": "43", "c_cargaMedia": "86", "c_cargaPesada": "130", "c_xpAviso": "", "nome": "Ashe",
     "c_silencio": "",
 }
 
@@ -1791,20 +2141,30 @@ def main():
     build_skill()
     build_attack()
     build_spell()
-    build_ability()
+    for lst in ("habClasse", "feats", "racas"):
+        build_ability(lst)
     build_limit()
     build_armor()
     build_item()
     build_materia()
-    build_effect()
-    build_companion()
+    build_magic_item()
+    build_comp_selector()
+    build_comp_attack()
+    build_comp_skill()
     m = build_main()
 
     files = {"frmFFd20": "ficha.lfm", "frmFFJob": "item_job.lfm", "frmFFPericia": "item_pericia.lfm",
              "frmFFAtaque": "item_ataque.lfm", "frmFFMagia": "item_magia.lfm", "frmFFHab": "item_habilidade.lfm",
+             "frmFFFeat": "item_feat.lfm", "frmFFTraco": "item_traco.lfm",
              "frmFFLimite": "item_limite.lfm", "frmFFArmadura": "item_armadura.lfm", "frmFFItem": "item_item.lfm",
-             "frmFFMateria": "item_materia.lfm", "frmFFEfeito": "item_efeito.lfm",
-             "frmFFCompanheiro": "item_companheiro.lfm"}
+             "frmFFMateria": "item_materia.lfm", "frmFFItemMag": "item_magico.lfm",
+             "frmFFCompSel": "item_comp_lista.lfm", "frmFFCompAtaque": "item_comp_ataque.lfm",
+             "frmFFCompPericia": "item_comp_pericia.lfm"}
+    # .lfm de versões antigas que não existem mais
+    for old in ("item_efeito.lfm", "item_companheiro.lfm"):
+        p = os.path.join(PLUGIN, old)
+        if os.path.exists(p):
+            os.remove(p)
     for name, f in FORMS.items():
         with open(os.path.join(PLUGIN, files[name]), "w", encoding="utf-8") as fh:
             fh.write(f.render())

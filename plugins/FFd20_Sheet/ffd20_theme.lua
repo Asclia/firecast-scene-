@@ -38,7 +38,9 @@ FFD.THEME_NUMS = {"gloss", "radius", "border", "panelOp"};
 FFD.FONTS = {
 	{id = "classico", nome = "Marcellus SC + Barlow",  title = "Marcellus SC",     body = "Barlow Condensed"},
 	{id = "condensado", nome = "Barlow (só)",          title = "Barlow Condensed", body = "Barlow Condensed"},
-	{id = "retro",    nome = "VT323 (retrô)",          title = "VT323",            body = "VT323"},
+	-- fontes pixel são pequenas para o mesmo tamanho em pontos: escala própria e sem negrito
+	{id = "retro",    nome = "Pixel (retrô)",          title = "VT323",            body = "Jersey 10",
+	 titleScale = 1.25, bodyScale = 1.2, noBold = true},
 	{id = "sistema",  nome = "Fonte do sistema",       title = nil,                body = nil},
 };
 FFD.FONT = {};
@@ -171,6 +173,9 @@ function FFD.themeOf(sheet)
 	local font = FFD.FONT[t.fonte] or FFD.FONTS[1];
 	t.fontTitle = font.title;
 	t.fontBody = font.body;
+	t.titleScale = font.titleScale or 1;
+	t.bodyScale = font.bodyScale or 1;
+	t.noBold = font.noBold == true;
 	t.textScale = math.max(70, math.min(160, N(sheet and sheet.th_texto, 100))) / 100;
 	t.dark = FFD.luminance(t.panel) < 0.5;
 	return t;
@@ -218,11 +223,16 @@ function FFD.applyTheme(form, roles, sizes, sheet)
 
 	set(form, "theme", t.dark and "dark" or "light");
 
-	local function font(c, name, family)
+	local function font(c, name, family, cap)
 		if family ~= nil then set(c, "fontFamily", family); end;
 		local base = sizes and sizes[name];
-		if base ~= nil then set(c, "fontSize", math.floor(base * scale + 0.5)); end;
+		local fs = (family ~= nil and family == t.fontTitle) and t.titleScale or t.bodyScale;
+		if cap ~= nil then fs = math.min(fs, cap); end;
+		if base ~= nil then set(c, "fontSize", math.floor(base * scale * fs + 0.5)); end;
 	end;
+
+	-- negrito: some nas fontes pixel (fica borrado), volta nas outras
+	each(form, roles, "BOLD", function(c) set(c, "fontStyle", t.noBold and "" or "bold"); end);
 
 	each(form, roles, "BG", function(c) set(c, "color", t.bg); end);
 
@@ -300,7 +310,8 @@ function FFD.applyTheme(form, roles, sizes, sheet)
 	end);
 
 	-- abas: texto (o sublinhado/ativo é pintado por FFD.paintTabs)
-	each(form, roles, "TAB", function(c, n) font(c, n, t.fontTitle); end);
+	-- abas têm largura fixa: a escala da fonte pixel é limitada para o texto caber
+	each(form, roles, "TAB", function(c, n) font(c, n, t.fontTitle, 1.12); end);
 
 	if form._ffdTabs ~= nil then FFD.paintTabs(form, t); end;
 	if form._ffdAfterTheme ~= nil then pcall(form._ffdAfterTheme, t); end;

@@ -2,8 +2,8 @@
 <!-- Gerado por tools/ffd20/build_sheet.py. Edite o gerador, não este arquivo. -->
 <form name="frmFFJob" width="1020" height="70" theme="dark" margins="{top=2, bottom=2, left=2, right=2}">
   <script><![CDATA[
-local ROLES = {A = {"zA28"}, C = {"zC29", "zC31", "zC33", "zC35", "zC38"}, CHK = {"zCHK7"}, E = {"zE4", "zE6", "zE9", "zE11", "zE13", "zE15", "zE17", "zE19", "zE21", "zE23", "zE25", "zE37", "zE40"}, F = {"zF3", "zF5", "zF8", "zF10", "zF12", "zF14", "zF16", "zF18", "zF20", "zF22", "zF24", "zF36", "zF39"}, K = {"zK26"}, KT = {"zKT27"}, Q = {"zQ1"}, V = {"zV30", "zV32", "zV34"}};
-local SIZES = {zA28 = 12, zC29 = 10, zC31 = 10, zC33 = 10, zC35 = 10, zC38 = 10, zCHK7 = 12, zE11 = 13, zE13 = 13, zE15 = 13, zE17 = 13, zE19 = 13, zE21 = 13, zE23 = 13, zE25 = 13, zE37 = 12, zE4 = 13, zE40 = 12, zE6 = 13, zE9 = 13, zKT27 = 13, zV30 = 12, zV32 = 12, zV34 = 12};
+local ROLES = {A = {"zA28"}, C = {"zC29", "zC31", "zC33", "zC35", "zC38"}, CHK = {"zCHK7"}, E = {"zE4", "zE6", "zE9", "zE11", "zE13", "zE15", "zE17", "zE19", "zE21", "zE23", "zE25", "zE37", "zRolF"}, F = {"zF3", "zF5", "zF8", "zF10", "zF12", "zF14", "zF16", "zF18", "zF20", "zF22", "zF24", "zF36", "zF39"}, K = {"zK26", "zK40"}, KT = {"zKT27", "zKT41"}, Q = {"zQ1"}, V = {"zV30", "zV32", "zV34"}};
+local SIZES = {zA28 = 12, zC29 = 10, zC31 = 10, zC33 = 10, zC35 = 10, zC38 = 10, zCHK7 = 12, zE11 = 13, zE13 = 13, zE15 = 13, zE17 = 13, zE19 = 13, zE21 = 13, zE23 = 13, zE25 = 13, zE37 = 12, zE4 = 13, zE6 = 13, zE9 = 13, zKT27 = 13, zKT41 = 11, zRolF = 12, zV30 = 12, zV32 = 12, zV34 = 12};
 
 require("ffd20.lua"); require("ffd20_calc.lua"); require("ffd20_roll.lua"); require("ffd20_theme.lua");
 local root = nil;
@@ -19,6 +19,12 @@ local function attach()
 end;
 
 function self:_root() return root or (sheet and NDB.getRoot(sheet)); end;
+
+-- dono de uma lista aninhada (ex.: o companheiro de um ataque de companheiro)
+function self:_comp()
+	local l = sheet and NDB.getParent(sheet);
+	return l and NDB.getParent(l);
+end;
 
 function self:_ffdListChanged() end;
 
@@ -45,6 +51,16 @@ function self:_pop(pop, anchor)
 	pop:show("bottom", anchor);
 end;
 
+
+self._ffdRefresh = function()
+	local r = self:_root();
+	if r == nil or sheet == nil then return; end;
+	local rolado = FFD.S(r.c_pvRolado) == "1" and not FFD.B(sheet.subjob);
+	self.zRol.visible = rolado;
+	local info = FFD.S(sheet.c_rolInfo);
+	self.zRolF.hint = "Um número por nível (separe com vírgula). " .. info;
+	self.zRolF.fontColor = info:find("confira", 1, true) and "#FF5A4E" or FFD.themeOf(r).text;
+end;
   ]]></script>
     <rectangle name="zQ1" left="0" top="0" width="1020" height="68" color="#22307E" strokeColor="#5A6BC0" strokeSize="1" xradius="4" yradius="4" cornerType="round" hitTest="false"/>
     <rectangle name="zStripe" left="0" top="0" width="6" height="68" color="#888888" strokeSize="0" xradius="2" yradius="2" cornerType="round" hitTest="false"/>
@@ -79,19 +95,25 @@ end;
       <event name="onClick"><![CDATA[self:_remove("este job");]]></event>
     </rectangle>
     <label name="zKT27" left="990" top="6" width="24" height="24" text="×" fontSize="13" horzTextAlign="center" vertTextAlign="center" hitTest="false" wordWrap="false" textTrimming="none"/>
-    <label name="zA28" left="12" top="38" width="470" height="20" field="c_info" fontSize="12" horzTextAlign="leading" vertTextAlign="center" textTrimming="character" wordWrap="false" hitTest="false"/>
-    <label name="zC29" left="490" top="38" width="40" height="18" text="TR" fontSize="10" horzTextAlign="trailing" vertTextAlign="center" textTrimming="character" wordWrap="false" hitTest="false"/>
-    <label name="zV30" left="534" top="38" width="110" height="20" field="c_tr" fontSize="12" horzTextAlign="leading" vertTextAlign="center" textTrimming="character" wordWrap="false" hitTest="false"/>
-    <label name="zC31" left="646" top="38" width="30" height="18" text="PV" fontSize="10" horzTextAlign="trailing" vertTextAlign="center" textTrimming="character" wordWrap="false" hitTest="false"/>
-    <label name="zV32" left="680" top="38" width="40" height="20" field="c_pv" fontSize="12" horzTextAlign="leading" vertTextAlign="center" textTrimming="character" wordWrap="false" hitTest="false"/>
-    <label name="zC33" left="722" top="38" width="30" height="18" text="MP" fontSize="10" horzTextAlign="trailing" vertTextAlign="center" textTrimming="character" wordWrap="false" hitTest="false"/>
-    <label name="zV34" left="756" top="38" width="40" height="20" field="c_mp" fontSize="12" horzTextAlign="leading" vertTextAlign="center" textTrimming="character" wordWrap="false" hitTest="false"/>
-    <label name="zC35" left="798" top="38" width="82" height="18" text="magia máx." fontSize="10" horzTextAlign="trailing" vertTextAlign="center" textTrimming="character" wordWrap="false" hitTest="false"/>
-    <rectangle name="zF36" left="884" top="38" width="36" height="22" color="#0F1A55" strokeColor="#5A6BC0" strokeSize="1" xradius="3" yradius="3" cornerType="round" hitTest="false"/>
-    <edit name="zE37" left="887" top="39" width="30" height="20" field="nvMagiaManual" transparent="true" fontSize="12" horzTextAlign="center" type="number" hint="Sobrescreve o nível máximo de magia (deixe vazio para automático)"/>
-    <label name="zC38" left="922" top="38" width="52" height="18" text="PV rol." fontSize="10" horzTextAlign="trailing" vertTextAlign="center" textTrimming="character" wordWrap="false" hitTest="false"/>
-    <rectangle name="zF39" left="976" top="38" width="38" height="22" color="#0F1A55" strokeColor="#5A6BC0" strokeSize="1" xradius="3" yradius="3" cornerType="round" hitTest="false"/>
-    <edit name="zE40" left="979" top="39" width="32" height="20" field="pvRolados" transparent="true" fontSize="12" horzTextAlign="center" type="number" hint="Soma dos PV rolados depois do 1º nível (modo 'rolado')"/>
+    <label name="zA28" left="12" top="38" width="360" height="20" field="c_info" fontSize="12" horzTextAlign="leading" vertTextAlign="center" textTrimming="character" wordWrap="false" hitTest="false"/>
+    <label name="zC29" left="376" top="38" width="26" height="18" text="TR" fontSize="10" horzTextAlign="trailing" vertTextAlign="center" textTrimming="character" wordWrap="false" hitTest="false"/>
+    <label name="zV30" left="406" top="38" width="96" height="20" field="c_tr" fontSize="12" horzTextAlign="leading" vertTextAlign="center" textTrimming="character" wordWrap="false" hitTest="false"/>
+    <label name="zC31" left="504" top="38" width="24" height="18" text="PV" fontSize="10" horzTextAlign="trailing" vertTextAlign="center" textTrimming="character" wordWrap="false" hitTest="false"/>
+    <label name="zV32" left="532" top="38" width="34" height="20" field="c_pv" fontSize="12" horzTextAlign="leading" vertTextAlign="center" textTrimming="character" wordWrap="false" hitTest="false"/>
+    <label name="zC33" left="568" top="38" width="24" height="18" text="MP" fontSize="10" horzTextAlign="trailing" vertTextAlign="center" textTrimming="character" wordWrap="false" hitTest="false"/>
+    <label name="zV34" left="596" top="38" width="34" height="20" field="c_mp" fontSize="12" horzTextAlign="leading" vertTextAlign="center" textTrimming="character" wordWrap="false" hitTest="false"/>
+    <label name="zC35" left="632" top="38" width="58" height="18" text="nív. mág." fontSize="10" horzTextAlign="trailing" vertTextAlign="center" textTrimming="character" wordWrap="false" hitTest="false"/>
+    <rectangle name="zF36" left="694" top="38" width="34" height="22" color="#0F1A55" strokeColor="#5A6BC0" strokeSize="1" xradius="3" yradius="3" cornerType="round" hitTest="false"/>
+    <edit name="zE37" left="697" top="39" width="28" height="20" field="nvMagiaManual" transparent="true" fontSize="12" horzTextAlign="center" type="number" hint="Sobrescreve o nível máximo de magia (deixe vazio para automático)"/>
+    <layout name="zRol" left="736" top="36" width="282" height="26" visible="false">
+      <label name="zC38" left="0" top="2" width="70" height="18" text="DV rolados" fontSize="10" horzTextAlign="trailing" vertTextAlign="center" textTrimming="character" wordWrap="false" hitTest="false"/>
+      <rectangle name="zF39" left="74" top="2" width="140" height="22" color="#0F1A55" strokeColor="#5A6BC0" strokeSize="1" xradius="3" yradius="3" cornerType="round" hitTest="false"/>
+      <edit name="zRolF" left="77" top="3" width="134" height="20" field="pvRolagens" transparent="true" fontSize="12" horzTextAlign="leading" textPrompt="ex.: 5, 7, 3"/>
+      <rectangle name="zK40" left="218" top="2" width="58" height="22" color="#FFFFFF0A" strokeColor="#8C9BE0" strokeSize="1" xradius="3" yradius="3" cornerType="round" cursor="handPoint" hint="Rola 1 dado de vida deste job e anota o resultado">
+        <event name="onClick"><![CDATA[FFD.rollHitDie(self:_root(), sheet);]]></event>
+      </rectangle>
+      <label name="zKT41" left="218" top="2" width="58" height="22" text="Rolar" fontSize="11" horzTextAlign="center" vertTextAlign="center" hitTest="false" wordWrap="false" textTrimming="none"/>
+    </layout>
   <event name="onScopeNodeChanged"><![CDATA[attach();]]></event>
   <event name="onNodeReady"><![CDATA[attach();]]></event>
 </form>

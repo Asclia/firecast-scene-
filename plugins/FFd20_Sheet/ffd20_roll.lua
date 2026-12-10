@@ -1,6 +1,6 @@
 --[[
   Ficha FFd20 - rolagens e ações (ataques, magias, Limit Break, dano com
-  afinidade elemental, rodadas de efeitos, descanso, itens).
+  afinidade elemental, descanso, itens, dados de vida, companheiros).
 ]]
 
 require("ffd20.lua");
@@ -8,6 +8,7 @@ require("ffd20_calc.lua");
 
 local FFD = FFD;
 local N, B, S, put, children, sgn, trim = FFD.N, FFD.B, FFD.S, FFD.put, FFD.children, FFD.sgn, FFD.trim;
+local listNode = FFD.listNode;
 local floor, ceil, max, min = math.floor, math.ceil, math.max, math.min;
 
 -- ===================================================================
@@ -264,16 +265,21 @@ local function damageExpr(a, mult)
 	local bonus = N(a.c_danoBonus) * mult;
 	local expr = dice ~= "" and multiplyDice(dice, mult) or "0";
 	expr = withMod(expr, bonus);
-	local extra = trim(a.danoExtra);
-	if extra ~= "" then expr = expr .. "+" .. extra; end;   -- dados extras não multiplicam no crítico
+	-- dados extras, precisão e energia não multiplicam no crítico
+	for _, k in ipairs({"danoExtra", "precisao", "energia"}) do
+		local extra = trim(a[k]);
+		if extra ~= "" then expr = expr .. "+" .. extra; end;
+	end;
+	if mult > 1 then
+		local cx = trim(a.critExtra);
+		if cx ~= "" then expr = expr .. "+" .. cx; end;
+	end;
 	return expr;
 end;
 FFD.damageExpr = damageExpr;
 
-function FFD.attack(sheet, a, full)
-	if a == nil then return; end;
-	FFD.recalcNow(sheet);
-
+-- who: nome de quem ataca (personagem ou companheiro)
+local function attackWith(sheet, a, full, who)
 	local nome = trim(a.nome);
 	if nome == "" then nome = "Ataque"; end;
 	local bonuses = {};
@@ -285,23 +291,29 @@ function FFD.attack(sheet, a, full)
 	local ac = tonumber(sheet.caAlvo);
 	local critMin = N(a.critMin, 20);
 	local mult = N(a.critMult, 2);
+	local conf = N(a.critConf);
 	local elTxt = elText(a.elemento);
 	local tipo = S(a.tipo);
-	local usesAmmo = (tipo == "dist" or tipo == "toqueDist") and a.municao ~= nil and S(a.municao) ~= "";
+	local ranged = (tipo == "dist" or tipo == "toqueDist");
+	local usesAmmo = ranged and a.municao ~= nil and S(a.municao) ~= "";
+	local manyshot = B(a.tiroMultiplo) and ranged and full;
 	local steps = {};
 
 	for i, bonus in ipairs(bonuses) do
 		steps[#steps + 1] = function(nxt)
+			-- Tiro Múltiplo: o primeiro ataque dispara duas flechas
+			local arrows = (manyshot and i == 1) and 2 or 1;
+
 			if usesAmmo then
 				local am = N(a.municao);
-				if am <= 0 then
-					FFD.say(sheet, charName(sheet) .. ": sem munição para " .. nome .. ".");
+				if am < arrows then
+					FFD.say(sheet, who .. ": sem munição para " .. nome .. ".");
 					return;
 				end;
-				a.municao = am - 1;
+				a.municao = am - arrows;
 			end;
 
-			local label = nome .. (#bonuses > 1 and (" #" .. i) or "") .. " — " .. charName(sheet);
+			local label = nome .. (#bonuses > 1 and (" #" .. i) or "") .. " — " .. who;
 			if ac ~= nil then label = label .. " (CA " .. ac .. ")"; end;
 
 			FFD.roll(sheet, withMod("1d20", bonus), label, function(total, roll)
@@ -317,31 +329,41 @@ function FFD.attack(sheet, a, full)
 					return;
 				end;
 
+				-- segunda flecha do Tiro Múltiplo: dano normal, nunca crítico
+				local function extraArrow(done)
+					if arrows < 2 then done(); return; end;
+					FFD.roll(sheet, damageExpr(a, 1), "Dano da 2ª flecha (Tiro Múltiplo)" .. elTxt, function() done(); end);
+				end;
+
 				if not threat then
-					FFD.roll(sheet, damageExpr(a, 1), "Dano" .. elTxt .. (hit == nil and " (se acertar)" or ""), function() nxt(); end);
+					FFD.roll(sheet, damageExpr(a, 1), "Dano" .. elTxt .. (hit == nil and " (se acertar)" or ""), function()
+						extraArrow(nxt);
+					end);
 					return;
 				end;
 
 				-- ameaça: confirma antes de rolar o dano
-				FFD.roll(sheet, withMod("1d20", bonus), "Confirmação de crítico (ameaça " .. nat .. ")", function(ct, croll)
+				FFD.roll(sheet, withMod("1d20", bonus + conf), "Confirmação de crítico (ameaça " .. nat .. ")", function(ct, croll)
 					local cnat = naturalD20(croll) or 0;
 					local confirmed = nil;
 					if ac ~= nil then confirmed = (cnat == 20) or (cnat ~= 1 and ct >= ac); end;
 
 					if confirmed == false then
 						FFD.say(sheet, "↳ crítico não confirmado.");
-						FFD.roll(sheet, damageExpr(a, 1), "Dano" .. elTxt, function() nxt(); end);
+						FFD.roll(sheet, damageExpr(a, 1), "Dano" .. elTxt, function() extraArrow(nxt); end);
 						return;
 					end;
 
 					if confirmed == true then
-						FFD.roll(sheet, damageExpr(a, mult), "Dano CRÍTICO ×" .. mult .. elTxt, function() nxt(); end);
+						FFD.roll(sheet, damageExpr(a, mult), "Dano CRÍTICO ×" .. mult .. elTxt, function() extraArrow(nxt); end);
 						return;
 					end;
 
 					-- sem CA do alvo: o mestre decide qual vale
 					FFD.roll(sheet, damageExpr(a, 1), "Dano normal" .. elTxt .. " (se não confirmar)", function()
-						FFD.roll(sheet, damageExpr(a, mult), "Dano CRÍTICO ×" .. mult .. elTxt .. " (se confirmar)", function() nxt(); end);
+						FFD.roll(sheet, damageExpr(a, mult), "Dano CRÍTICO ×" .. mult .. elTxt .. " (se confirmar)", function()
+							extraArrow(nxt);
+						end);
 					end);
 				end);
 			end);
@@ -349,6 +371,12 @@ function FFD.attack(sheet, a, full)
 	end;
 
 	seq(steps);
+end;
+
+function FFD.attack(sheet, a, full)
+	if a == nil then return; end;
+	FFD.recalcNow(sheet);
+	attackWith(sheet, a, full, charName(sheet));
 end;
 
 -- ===================================================================
@@ -617,88 +645,19 @@ function FFD.gainMP(sheet, amount)
 end;
 
 -- ===================================================================
--- Efeitos: adicionar status e avançar rodada
+-- Dados de vida rolados
 -- ===================================================================
 
-function FFD.addStatus(sheet, idx)
-	local p = FFD.STATUS_PRESETS[N(idx)];
-	if p == nil then return; end;
-	local node = NDB.createChildNode(sheet.efeitos, "item");
-	if node == nil then return; end;
+-- rola 1 DV do job e anota em "pvRolagens" (a ficha soma tudo)
+function FFD.rollHitDie(sheet, job)
+	if job == nil then return; end;
+	local hd = N(job.dv, 8);
+	local nome = trim(job.nome); if nome == "" then nome = "Job"; end;
 
-	NDB.beginUpdate(node);
-	node.nome = p.nome;
-	node.ativo = true;
-	node.grupo = p.grupo;
-	node.tipo = p.tipo or "sem tipo";
-
-	for _, t in ipairs(FFD.BUFF_TARGETS) do
-		if p[t.id] ~= nil then node[t.id] = p[t.id]; end;
-	end;
-
-	node.extraAtq = p.extraAtq == true;
-	node.semLimite = p.semLimite == true;
-	node.silencio = p.silencio == true;
-	node.porRodada = p.porRodada;
-	node.porRodadaTipo = p.porRodadaTipo;
-	node.elemento = p.elemento;
-	node.notas = p.notas;
-	NDB.endUpdate(node);
-
-	if p.duracaoDados ~= nil then
-		local r = Firecast.interpretarRolagem(p.duracaoDados);
-		r:rolarLocalmente();
-		node.duracao = r.resultado;
-		FFD.say(sheet, string.format("%s: %s (%s = %d rodadas).", charName(sheet), p.nome, p.duracaoDados, r.resultado));
-	end;
-
-	return node;
-end;
-
-function FFD.nextRound(sheet)
-	local ended, steps = {}, {};
-
-	for _, e in ipairs(children(sheet, "efeitos")) do
-		if B(e.ativo) then
-			local f = trim(e.porRodada);
-
-			if f ~= "" then
-				local nome = trim(e.nome);
-				local heal = S(e.porRodadaTipo) == "cura";
-				local el = S(e.elemento);
-
-				steps[#steps + 1] = function(nxt)
-					FFD.roll(sheet, f, (heal and "Cura" or "Dano") .. " por rodada — " .. nome, function(total)
-						if heal then FFD.heal(sheet, total); else FFD.applyDamage(sheet, total, el, false); end;
-						nxt();
-					end);
-				end;
-			end;
-
-			if e.duracao ~= nil and S(e.duracao) ~= "" then
-				local d = N(e.duracao) - 1;
-				e.duracao = max(0, d);
-
-				if d <= 0 then
-					e.ativo = false;
-					local nm = trim(e.nome);
-					if nm:lower():find("doom", 1, true) then nm = "☠ " .. nm .. " (a contagem chegou a 0!)"; end;
-					ended[#ended + 1] = nm;
-				end;
-			end;
-		end;
-	end;
-
-	sheet.rodada = N(sheet.rodada) + 1;
-
-	steps[#steps + 1] = function(nxt)
-		if #ended > 0 then
-			FFD.say(sheet, charName(sheet) .. " — terminou: " .. table.concat(ended, ", ") .. ".");
-		end;
-		nxt();
-	end;
-
-	seq(steps);
+	FFD.roll(sheet, "1d" .. hd, "Dado de vida (" .. nome .. ") — " .. charName(sheet), function(total)
+		local cur = trim(job.pvRolagens);
+		job.pvRolagens = cur == "" and tostring(total) or (cur .. ", " .. total);
+	end);
 end;
 
 -- ===================================================================
@@ -728,8 +687,14 @@ function FFD.rest(sheet, fullDay)
 	sheet.pvNaoLetal = 0;
 	sheet.lbUsados = 0;
 
-	for _, h in ipairs(children(sheet, "habilidades")) do
-		if S(h.recarga) == "dia" or S(h.recarga) == "" then h.usados = 0; end;
+	for lst in pairs(FFD.HAB_LISTS) do
+		for _, h in ipairs(children(sheet, lst)) do
+			if S(h.recarga) == "dia" or S(h.recarga) == "" then h.usados = 0; end;
+		end;
+	end;
+
+	for _, it in ipairs(children(sheet, "itensMagicos")) do
+		if S(it.recarga) == "dia" then it.cargasUsadas = 0; end;
 	end;
 	NDB.endUpdate(sheet);
 
@@ -845,47 +810,222 @@ FFD.DEFAULT_SKILLS = {
 	{"Voo", "DES", acp = true, tam = "voo", en = "Fly"},
 };
 
+-- adiciona as perícias padrão que ainda não existem (pelo nome)
 function FFD.seedSkills(sheet, force)
-	if sheet == nil then return; end;
-	if not force and #children(sheet, "pericias") > 0 then return; end;
-	if not force and B(sheet.periciasIniciadas) then return; end;
+	if sheet == nil then return 0; end;
+	if not force and B(sheet.periciasIniciadas) then return 0; end;
 
+	local list = listNode(sheet, "pericias");
+	if list == nil then return 0; end;
+	local have = {};
+
+	for _, p in ipairs(children(sheet, "pericias")) do
+		have[trim(p.nome):lower()] = true;
+	end;
+
+	local added = 0;
 	NDB.beginUpdate(sheet);
+
+	for _, sk in ipairs(FFD.DEFAULT_SKILLS) do
+		if not have[sk[1]:lower()] then
+			local p = NDB.createChildNode(list, "item");
+
+			if p ~= nil then
+				p.nome = sk[1];
+				p.atr = sk[2];
+				p.acp = sk.acp == true;
+				p.treinada = sk.tr == true;
+				p.tam = sk.tam;
+				p.en = sk.en;
+				added = added + 1;
+			end;
+		end;
+	end;
+
 	sheet.periciasIniciadas = true;
+	NDB.endUpdate(sheet);
+	return added;
+end;
 
-	for _, s in ipairs(FFD.DEFAULT_SKILLS) do
-		local p = NDB.createChildNode(sheet.pericias, "item");
+-- ===================================================================
+-- Itens mágicos (wondrous items e afins)
+-- ===================================================================
 
-		if p ~= nil then
-			p.nome = s[1];
-			p.atr = s[2];
-			p.acp = s.acp == true;
-			p.treinada = s.tr == true;
-			p.tam = s.tam;
-			p.en = s.en;
+function FFD.seedMagicSlots(sheet)
+	if sheet == nil or B(sheet.itensMagicosIniciados) then return; end;
+	local list = listNode(sheet, "itensMagicos");
+	if list == nil then return; end;
+	NDB.beginUpdate(sheet);
+	sheet.itensMagicosIniciados = true;
+
+	for _, sl in ipairs(FFD.MAGIC_SLOTS) do
+		if sl.id ~= "" then
+			local it = NDB.createChildNode(list, "item");
+			if it ~= nil then it.slot = sl.id; end;
 		end;
 	end;
 
 	NDB.endUpdate(sheet);
 end;
 
+function FFD.useMagicItem(sheet, it)
+	if it == nil then return; end;
+	local nome = trim(it.nome);
+	if nome == "" then nome = "Item mágico"; end;
+	local cm = N(it.cargasMax);
+
+	if cm > 0 then
+		local used = N(it.cargasUsadas);
+		if used >= cm then
+			showMessage("Sem cargas restantes em " .. nome .. ".");
+			return;
+		end;
+		it.cargasUsadas = used + 1;
+	end;
+
+	local txt = tag(charName(sheet)) .. " ativa " .. tag(nome);
+	if cm > 0 then txt = txt .. string.format(" (%d/%d cargas)", cm - N(it.cargasUsadas), cm); end;
+	local ef = trim(it.ativacao);
+	if ef ~= "" then txt = txt .. " — " .. ef; end;
+	FFD.say(sheet, txt);
+
+	local f = trim(it.formula);
+	if f ~= "" then FFD.roll(sheet, f, nome); end;
+end;
+
+-- ===================================================================
+-- Companheiros (avatares, eidolons, animais, montarias)
+-- ===================================================================
+
+local function compName(c)
+	local n = trim(c.nome);
+	if n == "" then n = "Companheiro"; end;
+	return n;
+end;
+FFD.compName = compName;
+
+function FFD.compAttr(sheet, c, a)
+	if c == nil then return; end;
+	FFD.recalcCompanion(c);
+	FFD.roll(sheet, withMod("1d20", N(c["c_" .. a .. "Mod"])), "Teste de " .. FFD.ATTR_NAME[a] .. " — " .. compName(c));
+end;
+
+function FFD.compSave(sheet, c, key)
+	if c == nil then return; end;
+	FFD.recalcCompanion(c);
+	local names = {fort = "Fortitude", ref = "Reflexos", von = "Vontade"};
+	FFD.roll(sheet, withMod("1d20", N(c["c_" .. key])), names[key] .. " — " .. compName(c));
+end;
+
+function FFD.compInit(sheet, c)
+	if c == nil then return; end;
+	FFD.recalcCompanion(c);
+	FFD.roll(sheet, withMod("1d20", N(c.c_ini)), "Iniciativa — " .. compName(c));
+end;
+
+function FFD.compCMB(sheet, c)
+	if c == nil then return; end;
+	FFD.recalcCompanion(c);
+	FFD.roll(sheet, withMod("1d20", N(c.c_bmc)), "Manobra de combate (BMC) — " .. compName(c));
+end;
+
+function FFD.compSkill(sheet, c, p)
+	if c == nil or p == nil then return; end;
+	FFD.recalcCompanion(c);
+	local nome = trim(p.nome); if nome == "" then nome = "Perícia"; end;
+	FFD.roll(sheet, withMod("1d20", N(p.c_total)), nome .. " — " .. compName(c));
+end;
+
+function FFD.compAttack(sheet, c, a, full)
+	if c == nil or a == nil then return; end;
+	FFD.recalcCompanion(c);
+	attackWith(sheet, a, full, compName(c));
+end;
+
+function FFD.compDamage(sheet, c, amount, element)
+	if c == nil then return; end;
+	local d, why = FFD.affinityDamage(c, amount, element);
+	local pvMax = N(c.pvMax);
+	local before = N(c.pv);
+	c.pv = min(pvMax, before - d);
+	if d < 0 then
+		FFD.say(sheet, string.format("%s absorve %d%s: PV %d/%d.", compName(c), -d, elText(element), N(c.pv), pvMax));
+	else
+		FFD.say(sheet, string.format("%s sofre %d de dano%s%s. PV %d/%d%s", compName(c), d, elText(element),
+			why ~= "" and (" (" .. why .. ")") or "", N(c.pv), pvMax, N(c.pv) <= 0 and " — CAIU" or ""));
+	end;
+	FFD.recalcCompanion(c);
+end;
+
+function FFD.compHeal(sheet, c, amount)
+	if c == nil then return; end;
+	local pvMax = N(c.pvMax);
+	local before = N(c.pv);
+	c.pv = min(pvMax, before + max(0, floor(N(amount))));
+	FFD.say(sheet, string.format("%s recupera %d PV (%d/%d).", compName(c), N(c.pv) - before, N(c.pv), pvMax));
+	FFD.recalcCompanion(c);
+end;
+
+-- ===================================================================
+-- Ficha nova e migração de versões antigas
+-- ===================================================================
+
+-- tipo antigo (lista única "habilidades") -> lista nova e tipo
+local MIGRATE = {
+	talento = {"feats", "geral"}, combate = {"feats", "combate"}, meta = {"feats", "meta"},
+	classe = {"habClasse", "classe"}, jobtal = {"habClasse", "jobtal"}, comando = {"habClasse", "comando"},
+	racial = {"racas", "racial"}, traco = {"racas", "traco"},
+};
+
+function FFD.migrate(sheet)
+	if sheet == nil then return; end;
+	local old = children(sheet, "habilidades");
+
+	if #old > 0 then
+		NDB.beginUpdate(sheet);
+
+		for _, h in ipairs(old) do
+			local m = MIGRATE[S(h.tipo)] or {"habClasse", "outro"};
+			local n = NDB.createChildNode(listNode(sheet, m[1]), "item");
+
+			if n ~= nil then
+				NDB.copy(n, h);
+				n.tipo = m[2];
+				if m[1] == "feats" then n.fonte = B(h.bonus) and "outro" or "nivel"; end;
+				NDB.deleteNode(h);
+			end;
+		end;
+
+		NDB.endUpdate(sheet);
+	end;
+
+	-- efeitos antigos não são mais usados (os buffs ficam na aba Personagem)
+	for _, e in ipairs(children(sheet, "efeitos")) do NDB.deleteNode(e); end;
+	FFD.seedMagicSlots(sheet);
+end;
+
 -- valores iniciais de uma ficha nova
 function FFD.initSheet(sheet)
-	if sheet == nil or B(sheet.iniciada) then return; end;
-	NDB.beginUpdate(sheet);
-	sheet.iniciada = true;
-	if sheet.tamanho == nil then sheet.tamanho = "medio"; end;
-	if sheet.xpTrilha == nil then sheet.xpTrilha = "media"; end;
-	if sheet.deslocBase == nil then sheet.deslocBase = 30; end;
-	if sheet.lbLimiar == nil then sheet.lbLimiar = 50; end;
-	if sheet.opcPV == nil then sheet.opcPV = "pfs"; end;
-	for _, a in ipairs(FFD.ATTRS) do
-		if sheet[a .. "base"] == nil then sheet[a .. "base"] = 10; end;
+	if sheet == nil then return; end;
+
+	if not B(sheet.iniciada) then
+		NDB.beginUpdate(sheet);
+		sheet.iniciada = true;
+		if sheet.tamanho == nil then sheet.tamanho = "medio"; end;
+		if sheet.xpTrilha == nil then sheet.xpTrilha = "media"; end;
+		if sheet.deslocBase == nil then sheet.deslocBase = 30; end;
+		if sheet.lbLimiar == nil then sheet.lbLimiar = 50; end;
+		if sheet.opcPV == nil then sheet.opcPV = "pfs"; end;
+		for _, a in ipairs(FFD.ATTRS) do
+			if sheet[a .. "base"] == nil then sheet[a .. "base"] = 10; end;
+		end;
+		NDB.endUpdate(sheet);
+		if sheet.th_preset == nil and FFD.loadPreset ~= nil then
+			FFD.loadPreset(sheet, "cristal");
+			sheet.th_escolha = "cristal";
+		end;
 	end;
-	NDB.endUpdate(sheet);
-	if sheet.th_preset == nil and FFD.loadPreset ~= nil then
-		FFD.loadPreset(sheet, "cristal");
-		sheet.th_escolha = "cristal";
-	end;
+
 	FFD.seedSkills(sheet);
+	FFD.migrate(sheet);
 end;

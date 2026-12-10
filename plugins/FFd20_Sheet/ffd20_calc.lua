@@ -10,45 +10,77 @@ local N, B, S, put, children, sgn, trim = FFD.N, FFD.B, FFD.S, FFD.put, FFD.chil
 local floor, ceil, max, min = math.floor, math.ceil, math.max, math.min;
 
 -- ===================================================================
--- Efeitos (buffs / status): soma com regras de acúmulo do PF1e
+-- Bônus: itens mágicos equipados (com tipo, regras de acúmulo do PF1e),
+-- buffs temporários (sem tipo), Haste e nível negativo.
 -- ===================================================================
 
 local ARMORISH = {armadura = true, escudo = true, natural = true};
 local CMD_TYPES = {["circunstância"] = true, ["deflexão"] = true, ["esquiva"] = true, ["intuição"] = true,
                    ["sorte"] = true, ["moral"] = true, ["sagrado"] = true, ["sem tipo"] = true};
 
+-- buffs temporários da aba Personagem (campo bf_<alvo>)
+FFD.TEMP_BUFFS = {"atq", "dano", "ca", "tr", "fort", "ref", "von", "per", "teste", "ini", "desl", "cd", "nc"};
+
 local function collectBuffs(sheet)
 	-- acc[alvo][tipo] = {pos = maior/soma, neg = soma}
 	local acc = {};
 	local flags = {extraAtq = false, semLimite = false, silencio = false, ativos = {}};
 
-	for _, e in ipairs(children(sheet, "efeitos")) do
-		if B(e.ativo) then
-			local tipo = S(e.tipo);
-			if tipo == "" then tipo = "sem tipo"; end;
-			flags.ativos[#flags.ativos + 1] = trim(e.nome);
-			if B(e.extraAtq) then flags.extraAtq = true; end;
-			if B(e.semLimite) then flags.semLimite = true; end;
-			if B(e.silencio) then flags.silencio = true; end;
+	local function add(target, tipo, v)
+		v = N(v);
+		if v == 0 or target == nil or target == "" then return; end;
+		if tipo == nil or tipo == "" then tipo = "sem tipo"; end;
+		acc[target] = acc[target] or {};
+		local slot = acc[target][tipo] or {pos = 0, neg = 0};
+		acc[target][tipo] = slot;
 
-			for _, t in ipairs(FFD.BUFF_TARGETS) do
-				local v = N(e[t.id]);
+		if v < 0 then
+			slot.neg = slot.neg + v;
+		elseif FFD.STACKS[tipo] then
+			slot.pos = slot.pos + v;
+		else
+			slot.pos = max(slot.pos, v);
+		end;
+	end;
 
-				if v ~= 0 then
-					acc[t.id] = acc[t.id] or {};
-					local slot = acc[t.id][tipo] or {pos = 0, neg = 0};
-					acc[t.id][tipo] = slot;
-
-					if v < 0 then
-						slot.neg = slot.neg + v;
-					elseif FFD.STACKS[tipo] then
-						slot.pos = slot.pos + v;
-					else
-						slot.pos = max(slot.pos, v);
-					end;
+	-- itens mágicos equipados: até 3 efeitos cada
+	for _, it in ipairs(children(sheet, "itensMagicos")) do
+		if B(it.equipado) then
+			local used = false;
+			for k = 1, 3 do
+				local alvo = S(it["alvo" .. k]);
+				if alvo ~= "" and N(it["valor" .. k]) ~= 0 then
+					add(alvo, S(it["tipo" .. k]), it["valor" .. k]);
+					used = true;
 				end;
 			end;
+			if used then flags.ativos[#flags.ativos + 1] = trim(it.nome); end;
 		end;
+	end;
+
+	-- buffs temporários: sem tipo (o jogador já digita o valor que vale)
+	for _, t in ipairs(FFD.TEMP_BUFFS) do
+		add(t, "sem tipo", sheet["bf_" .. t]);
+	end;
+
+	if B(sheet.bf_haste) then
+		add("atq", "sem tipo", 1);
+		add("ca", "esquiva", 1);
+		add("ref", "sem tipo", 1);
+		add("desl", "aprimoramento", 30);
+		flags.extraAtq = true;
+		flags.ativos[#flags.ativos + 1] = "Haste";
+	end;
+
+	if B(sheet.bf_cursed) then flags.semLimite = true; flags.ativos[#flags.ativos + 1] = "Cursed"; end;
+	if B(sheet.bf_silencio) then flags.silencio = true; flags.ativos[#flags.ativos + 1] = "Silence"; end;
+
+	-- nível negativo: -1 em ataques, manobras, DMC, TR, perícias, testes, NC; -5 PV cada
+	local neg = max(0, N(sheet.nvNeg));
+	flags.nvNeg = neg;
+	if neg > 0 then
+		for _, t in ipairs({"atq", "tr", "per", "teste", "nc"}) do add(t, "nível negativo", -neg); end;
+		flags.ativos[#flags.ativos + 1] = neg .. " nível(is) negativo(s)";
 	end;
 
 	local function total(target, filter)
@@ -77,12 +109,13 @@ local function collectBuffs(sheet)
 
 	return Bf, flags;
 end;
+FFD.collectBuffs = collectBuffs;
 
 -- ===================================================================
--- Recálculo principal
+-- Utilidades
 -- ===================================================================
 
-local function attrModOf(mods, a, undeadCon)
+local function attrModOf(mods, a)
 	if a == nil or a == "" or a == "nenhum" then return 0; end;
 	return mods[a] or 0;
 end;
@@ -93,6 +126,36 @@ local function speedTxt(ft)
 	local m = string.format("%.1f", ft * 0.3):gsub("%.0$", ""):gsub("%.", ",");
 	return string.format("%d ft · %d q · %s m", ft, floor(ft / 5), m);
 end;
+
+-- "4, 6 3" -> {4, 6, 3}
+local function parseRolls(txt)
+	local out = {};
+	for n in S(txt):gmatch("%-?%d+") do out[#out + 1] = tonumber(n); end;
+	return out;
+end;
+FFD.parseRolls = parseRolls;
+
+-- dano de uma arma: atributo de dano já resolvido em número
+local function strDamage(fm, da)
+	if da == "FOR" then return fm, 1; end;
+	if da == "FOR15" then return (fm > 0 and floor(fm * 1.5) or fm), 1.5; end;
+	if da == "FOR05" then return (fm > 0 and floor(fm / 2) or fm), 0.5; end;
+	return nil, 1;
+end;
+
+-- penalidade de duas armas a partir do valor do combo ("m6", "t2"...)
+local function twfPenalty(v)
+	v = S(v);
+	if v == "" then return 0; end;
+	return -(tonumber(v:match("%d+")) or 0);
+end;
+FFD.twfPenalty = twfPenalty;
+
+local TWF_NAME = {m6 = "duas armas −6", m4 = "duas armas −4", o10 = "inábil −10", o8 = "inábil −8", t4 = "duas armas −4", t2 = "duas armas −2"};
+
+-- ===================================================================
+-- Recálculo principal
+-- ===================================================================
 
 function FFD.recalc(sheet)
 	if sheet == nil then return; end;
@@ -122,6 +185,7 @@ function FFD.recalc(sheet)
 		put(sheet, "c_" .. a .. "ModTxt", total ~= nil and sgn(mod) or "—");
 	end;
 
+	put(sheet, "c_testeBonus", Bf.teste);
 	local undead = B(sheet.mortoVivo);
 	local hpAttr = undead and "CAR" or "CON";
 
@@ -132,8 +196,8 @@ function FFD.recalc(sheet)
 	local firstDone = false;
 	local hpMode = S(sheet.opcPV);
 	if hpMode == "" then hpMode = "pfs"; end;
+	local rolledWarn = false;
 
-	-- 1ª passada: nível de personagem e se há conjurador principal
 	local primaryCaster = false;
 
 	for _, j in ipairs(jobs) do
@@ -161,8 +225,8 @@ function FFD.recalc(sheet)
 			resumo[#resumo + 1] = nome .. " " .. lvl;
 		end;
 
-		-- BBA, TR, perícias e PV vêm só das classes "de verdade" (não do sub job)
 		local jbab, jf, jr, jv, jhp = 0, 0, 0, 0, 0;
+		local rolInfo = "";
 
 		if not isSub and lvl > 0 then
 			local prog = S(j.bba);
@@ -179,13 +243,26 @@ function FFD.recalc(sheet)
 
 			local hd = N(j.dv, 8);
 			local avg = floor(hd / 2) + 1;
+			local isFirst = not firstDone;
 
 			if hpMode == "max" then
 				jhp = hd * lvl;
 			elseif hpMode == "rolado" then
-				jhp = (firstDone and 0 or hd) + N(j.pvRolados);
+				-- 1º nível de personagem é máximo, a menos que a mesa role também
+				local firstMax = isFirst and not B(sheet.opcPV1Rolado);
+				local rolls = parseRolls(j.pvRolagens);
+				local sum = 0;
+				for _, r in ipairs(rolls) do sum = sum + r; end;
+				if #rolls == 0 then sum = N(j.pvRolados); end;
+				jhp = (firstMax and hd or 0) + sum;
+				local expected = lvl - (firstMax and 1 or 0);
+				rolInfo = string.format("%d de %d rolagens", #rolls, expected);
+				if #rolls ~= expected and (#rolls > 0 or N(j.pvRolados) == 0) then
+					rolInfo = rolInfo .. " — confira";
+					rolledWarn = true;
+				end;
 			else
-				if firstDone then jhp = avg * lvl; else jhp = hd + avg * (lvl - 1); end;
+				if isFirst then jhp = hd + avg * (lvl - 1); else jhp = avg * lvl; end;
 			end;
 
 			firstDone = true;
@@ -196,6 +273,7 @@ function FFD.recalc(sheet)
 		put(j, "c_bba", jbab);
 		put(j, "c_tr", string.format("%s / %s / %s", sgn(jf), sgn(jr), sgn(jv)));
 		put(j, "c_pv", jhp);
+		put(j, "c_rolInfo", rolInfo);
 
 		-- Conjuração
 		local kind = S(j.conj);
@@ -216,10 +294,11 @@ function FFD.recalc(sheet)
 			mpTotal = mpTotal + jmp;
 
 			local cmod = mods[ca] or 0;
-			casters[#casters + 1] = {node = j, nome = nome, nc = lvl + N(Bf.nc), sl = sl, attr = ca, mod = cmod,
+			local nc = max(0, lvl + N(Bf.nc));
+			casters[#casters + 1] = {node = j, nome = nome, nc = nc, sl = sl, attr = ca, mod = cmod,
 			                         cd = 10 + cmod + N(Bf.cd) + N(sheet.cdOutros), mp = jmp, cor = S(j.cor)};
 			put(j, "c_info", string.format("NC %d · %s %s · CD %d + nível · Magia até %dº",
-				lvl + N(Bf.nc), ca, sgn(cmod), 10 + cmod + N(Bf.cd) + N(sheet.cdOutros), sl));
+				nc, ca, sgn(cmod), 10 + cmod + N(Bf.cd) + N(sheet.cdOutros), sl));
 		else
 			put(j, "c_info", isSub and ("Sub job: nível " .. lvl .. " (metade do nível de personagem)") or "");
 		end;
@@ -231,20 +310,23 @@ function FFD.recalc(sheet)
 
 	put(sheet, "c_nivel", charLevel);
 	put(sheet, "c_nivelSub", subLevel);
+	put(sheet, "c_pvRolado", hpMode == "rolado" and "1" or "0");
+	put(sheet, "c_pvRolAviso", rolledWarn and "Há jobs com rolagens de PV faltando ou sobrando." or "");
 	local jr = table.concat(resumo, " · ");
 	if #resumoSub > 0 then jr = jr .. (jr ~= "" and "  ·  " or "") .. "sub " .. table.concat(resumoSub, ", "); end;
 	if jr == "" then jr = "Sem job — adicione na aba Jobs"; end;
 	put(sheet, "c_jobsResumo", jr);
 
 	-- ---------------- PV / MP / Limit Break ----------------
-	local lvlForCon = charLevel;
 	local toughness = B(sheet.robusto) and max(3, charLevel) or 0;
-	local pvMax = hpDice + (mods[hpAttr] or 0) * lvlForCon + N(sheet.fcbPV) + toughness + N(sheet.pvOutros);
+	local negHP = 5 * flags.nvNeg;
+	local pvMax = hpDice + (mods[hpAttr] or 0) * charLevel + N(sheet.fcbPV) + toughness + N(sheet.pvOutros) - negHP;
 	if charLevel == 0 then pvMax = N(sheet.pvOutros); end;
 	put(sheet, "c_pvMax", pvMax);
 	put(sheet, "c_pvDados", hpDice);
-	put(sheet, "c_pvDetalhe", string.format("Dados %d · %s %s×%d · Favorecida %d · Robusto %d · Outros %d",
-		hpDice, hpAttr, sgn(mods[hpAttr] or 0), lvlForCon, N(sheet.fcbPV), toughness, N(sheet.pvOutros)));
+	put(sheet, "c_pvDetalhe", string.format("Dados %d · %s %s×%d · Favorecida %d · Robusto %d · Outros %d%s",
+		hpDice, hpAttr, sgn(mods[hpAttr] or 0), charLevel, N(sheet.fcbPV), toughness, N(sheet.pvOutros),
+		negHP > 0 and (" · Nível negativo −" .. negHP) or ""));
 
 	if sheet.pvAtual == nil or S(sheet.pvAtual) == "" then
 		put(sheet, "pvAtual", pvMax);
@@ -289,7 +371,7 @@ function FFD.recalc(sheet)
 		put(sheet, "c_lbEstado", "LIMIT PRONTO");
 	else
 		lbState = "espera";
-		put(sheet, "c_lbEstado", string.format("PV ≤ %d", limiar));
+		put(sheet, "c_lbEstado", string.format("PV até %d", limiar));
 	end;
 
 	put(sheet, "c_lbState", lbState);
@@ -334,6 +416,10 @@ function FFD.recalc(sheet)
 		end;
 	end;
 
+	for _, it in ipairs(children(sheet, "itensMagicos")) do
+		weight = weight + N(it.peso);
+	end;
+
 	weight = weight + N(sheet.pesoOutros);
 
 	local strScore = scores.FOR + N(sheet.cargaFor);
@@ -349,7 +435,7 @@ function FFD.recalc(sheet)
 	if loadState == "media" then loadDex, loadAcp = 3, 3; slow = true;
 	elseif loadState == "pesada" or loadState == "sobrecarga" then loadDex, loadAcp = 1, 6; slow = true; end;
 
-	acp = max(acp, loadAcp);   -- penalidade da carga não acumula com a da armadura (usa a pior)
+	acp = max(acp, loadAcp);
 	maxDex = min(maxDex, loadDex);
 
 	put(sheet, "c_peso", (tostring(floor(weight * 10 + 0.5) / 10):gsub("%.0$", "")));
@@ -384,7 +470,7 @@ function FFD.recalc(sheet)
 	put(sheet, "c_caSurpreso", ff);
 	put(sheet, "c_caDetalhe", string.format("10 + Arm %d + Esc %d + Des %d + Tam %d + Nat %d + Defl %d + Esq %d + Outros %d%s",
 		best.armadura, best.escudo, dexAC, size.atk, natural, deflect, dodge, acOther,
-		Bf.ca ~= 0 and (" + Efeitos " .. Bf.ca) or ""));
+		Bf.ca ~= 0 and (" + Bônus " .. Bf.ca) or ""));
 
 	-- ---------------- Ataque base, TR, iniciativa, manobras ----------------
 	put(sheet, "c_bba", bab);
@@ -415,12 +501,12 @@ function FFD.recalc(sheet)
 	put(sheet, "c_ini", ini);
 	put(sheet, "c_iniTxt", sgn(ini));
 
-	local cmb = bab + (mods.FOR or 0) + size.cm + N(sheet.bmcOutros);
-	local cmd = 10 + bab + (mods.FOR or 0) + dexMod + size.cm + dodge + deflect + N(sheet.dmcOutros) + Bf.ca_dmc;
+	local neg = flags.nvNeg;
+	local cmb = bab + (mods.FOR or 0) + size.cm + N(sheet.bmcOutros) - neg;
+	local cmd = 10 + bab + (mods.FOR or 0) + dexMod + size.cm + dodge + deflect + N(sheet.dmcOutros) + Bf.ca_dmc - neg;
 	put(sheet, "c_bmc", cmb); put(sheet, "c_bmcTxt", sgn(cmb));
 	put(sheet, "c_dmc", cmd);
 
-	-- Deslocamento
 	local baseSpeed = N(sheet.deslocBase, 30);
 	local speed = (slow and not B(sheet.semReducao)) and FFD.reducedSpeed(baseSpeed) or baseSpeed;
 	speed = max(0, speed + Bf.desl);
@@ -450,7 +536,7 @@ function FFD.recalc(sheet)
 		put(p, "c_bloqueada", untrained and "1" or "0");
 		put(p, "c_detalhe", string.format("Grad %d + %s %s + Classe %d + Outros %d%s%s%s", grad, a, sgn(am), cls, N(p.outros),
 			pen ~= 0 and (" + Armadura " .. pen) or "", sz ~= 0 and (" + Tamanho " .. sgn(sz)) or "",
-			Bf.per ~= 0 and (" + Efeitos " .. sgn(Bf.per)) or ""));
+			Bf.per ~= 0 and (" + Bônus " .. sgn(Bf.per)) or ""));
 	end;
 
 	local ranksTotal = skillPts + N(sheet.fcbPericia) + (B(sheet.habilidoso) and charLevel or 0) + N(sheet.gradExtra);
@@ -461,86 +547,131 @@ function FFD.recalc(sheet)
 
 	-- ---------------- Ataques ----------------
 	local paSteps = 1 + floor(bab / 4);
-	local function attackBonusFor(a)
+
+	for _, a in ipairs(children(sheet, "ataques")) do
 		local tipo = S(a.tipo);
 		if tipo == "" then tipo = "corpo"; end;
+		local ranged = (tipo == "dist" or tipo == "toqueDist");
+		local melee = not ranged;
 		local atr = S(a.atrAtq);
-		if atr == "" then atr = (tipo == "dist" or tipo == "toqueDist") and "DES" or "FOR"; end;
+		if atr == "" then atr = ranged and "DES" or "FOR"; end;
 
-		local bonus = bab + attrModOf(mods, atr) + size.atk + N(a.aprim) + N(a.atqOutros) + Bf.atq + N(sheet.atqSituacional);
-		if B(a.naoProf) then bonus = bonus - 4; end;
-		if B(sheet.flanco) and (tipo == "corpo" or tipo == "toque") then bonus = bonus + 2; end;
-		if B(sheet.investida) and (tipo == "corpo" or tipo == "toque") then bonus = bonus + 2; end;
-		if B(sheet.defensivo) then bonus = bonus - 4; end;
-		if B(sheet.expertise) then bonus = bonus - paSteps; end;
+		local parts = {};   -- detalhamento do bônus
+		local mods_ = {};   -- "chips" dos modificadores ligados
+		local function part(name, v) v = N(v); if v ~= 0 then parts[#parts + 1] = name .. " " .. sgn(v); end; return v; end;
 
-		local dmgMult = 1;
+		local bonus = bab;
+		parts[1] = "BBA " .. sgn(bab);
+		bonus = bonus + part(atr, attrModOf(mods, atr));
+		bonus = bonus + part("Tamanho", size.atk);
+		bonus = bonus + part("Aprim.", a.aprim);
+		bonus = bonus + part("Talentos", a.talAtq);
+		bonus = bonus + part("Itens", a.itAtq);
+		bonus = bonus + part("Magias", a.mgAtq);
+		bonus = bonus + part("Outros", a.atqOutros);
+		bonus = bonus + part("Buffs", Bf.atq);
+		bonus = bonus + part("Situacional", sheet.atqSituacional);
+		if B(a.naoProf) then bonus = bonus + part("Sem prof.", -4); mods_[#mods_ + 1] = "sem proficiência"; end;
+		if B(sheet.flanco) and melee then bonus = bonus + part("Flanco", 2); end;
+		if B(sheet.investida) and melee then bonus = bonus + part("Investida", 2); end;
+		if B(sheet.defensivo) then bonus = bonus + part("Defensivo", -4); end;
+		if B(sheet.expertise) and melee then bonus = bonus + part("Especialização", -paSteps); end;
+
+		local tw = twfPenalty(a.duasArmas);
+		if tw ~= 0 then bonus = bonus + part("Duas armas", tw); mods_[#mods_ + 1] = TWF_NAME[S(a.duasArmas)] or "duas armas"; end;
+
+		local inc = max(0, N(a.incrementos));
+		if inc > 0 then bonus = bonus + part("Distância", -2 * inc); mods_[#mods_ + 1] = inc .. " incremento(s)"; end;
+
+		-- dano
 		local da = S(a.atrDano);
-		if da == "" then da = (tipo == "dist" or tipo == "toqueDist") and "nenhum" or "FOR"; end;
+		if da == "" then da = ranged and "nenhum" or "FOR"; end;
+		local fm = mods.FOR or 0;
+		local dmgAttr, dmgMult = strDamage(fm, da);
+		if dmgAttr == nil then dmgAttr = (da ~= "nenhum") and (mods[da] or 0) or 0; end;
 
-		if B(sheet.atqPoderoso) and (tipo == "corpo") then
-			bonus = bonus - paSteps;
-		elseif B(sheet.miraMortal) and (tipo == "dist") then
-			bonus = bonus - paSteps;
+		-- arco composto: For no dano até o limite; For abaixo do limite = −2 no ataque
+		local comp = tonumber(a.composto);
+		if comp ~= nil and ranged then
+			dmgAttr = max(min(fm, comp), min(fm, 0));
+			if fm < comp then bonus = bonus + part("Composto", -2); end;
+			mods_[#mods_ + 1] = "composto +" .. comp;
 		end;
 
-		local dmgAttr = 0;
-		local fm = mods.FOR or 0;
-		if da == "FOR" then dmgAttr = fm;
-		elseif da == "FOR15" then dmgAttr = fm > 0 and floor(fm * 1.5) or fm; dmgMult = 1.5;
-		elseif da == "FOR05" then dmgAttr = fm > 0 and floor(fm / 2) or fm; dmgMult = 0.5;
-		elseif da ~= "nenhum" then dmgAttr = mods[da] or 0; end;
+		local dmgBonus = dmgAttr + N(a.aprim) + N(a.danoOutros) + N(a.talDano) + N(a.itDano) + N(a.mgDano) + Bf.dano;
 
-		local dmgBonus = dmgAttr + N(a.aprim) + N(a.danoOutros) + Bf.dano;
-
-		if B(sheet.atqPoderoso) and tipo == "corpo" then
+		if B(sheet.atqPoderoso) and melee then
+			bonus = bonus + part("Ataque Poderoso", -paSteps);
 			dmgBonus = dmgBonus + floor(2 * paSteps * dmgMult);
-		elseif B(sheet.miraMortal) and tipo == "dist" then
+		elseif B(sheet.miraMortal) and ranged then
+			bonus = bonus + part("Mira Mortal", -paSteps);
 			dmgBonus = dmgBonus + 2 * paSteps;
 		end;
 
-		return bonus, dmgBonus, tipo;
-	end;
-	FFD._attackBonusFor = attackBonusFor;
+		if B(a.tiroRapido) and ranged then bonus = bonus + part("Tiro Rápido", -2); mods_[#mods_ + 1] = "Tiro Rápido"; end;
+		local extraN = max(0, N(a.atqExtraQtd));
+		if extraN > 0 then
+			bonus = bonus + part("Ataques extras", -math.abs(N(a.atqExtraPen)));
+			mods_[#mods_ + 1] = "+" .. extraN .. " ataque(s)";
+		end;
 
-	for _, a in ipairs(children(sheet, "ataques")) do
-		local bonus, dmgBonus, tipo = attackBonusFor(a);
+		-- lista de ataques
 		local list = {};
+		local single = B(a.unico) or tipo == "toque" or tipo == "toqueDist";
 
-		if B(a.unico) or tipo == "toque" or tipo == "toqueDist" then
+		if single then
 			list[1] = bonus;
 		else
 			local n = 1;
 			if bab >= 6 then n = 2; end;
 			if bab >= 11 then n = 3; end;
 			if bab >= 16 then n = 4; end;
-
+			local lim = tonumber(a.limiteIter);
+			if lim ~= nil and lim >= 1 then n = min(n, lim); end;
 			for i = 1, n do list[#list + 1] = bonus - 5 * (i - 1); end;
+			for i = 1, extraN do table.insert(list, 2, bonus); end;
+			if B(a.tiroRapido) and ranged then table.insert(list, 2, bonus); end;
 		end;
 
-		if flags.extraAtq and not B(a.unico) then table.insert(list, 1, bonus); end;
+		if flags.extraAtq and not single then table.insert(list, 2, bonus); mods_[#mods_ + 1] = "Haste"; end;
+		if B(a.tiroMultiplo) and ranged then mods_[#mods_ + 1] = "Tiro Múltiplo"; end;
+
 		local txt = {};
 		for i, v in ipairs(list) do txt[i] = sgn(v); end;
 
 		put(a, "c_atq", bonus);
 		put(a, "c_atqTxt", table.concat(txt, "/"));
 		put(a, "c_atqLista", table.concat(list, ","));
+		put(a, "c_atqDetalhe", table.concat(parts, " · "));
 
 		local dice = trim(a.danoDados);
 		local dmg = dice;
 		if dmgBonus ~= 0 or dice == "" then dmg = dmg .. (dmgBonus >= 0 and (dice ~= "" and "+" or "") or "") .. dmgBonus; end;
 		put(a, "c_danoBonus", dmgBonus);
-		local extra = trim(a.danoExtra);
 		local el = FFD.ELEM[S(a.elemento)];
 		local tx = dmg;
-		if extra ~= "" then tx = tx .. " + " .. extra; end;
 		if el ~= nil and el.id ~= "fisico" then tx = tx .. " " .. el.nome:lower(); end;
+		local extra = trim(a.danoExtra);
+		if extra ~= "" then tx = tx .. " + " .. extra; end;
+		local prec = trim(a.precisao);
+		if prec ~= "" then tx = tx .. " + " .. prec .. " precisão"; mods_[#mods_ + 1] = "+" .. prec .. " precisão"; end;
+		local en = trim(a.energia);
+		if en ~= "" then
+			local ee = FFD.ELEM[S(a.energiaEl)];
+			tx = tx .. " + " .. en .. ((ee and ee.id ~= "fisico") and (" " .. ee.nome:lower()) or "");
+			mods_[#mods_ + 1] = "+" .. en .. ((ee and ee.id ~= "fisico") and (" " .. ee.nome:lower()) or "");
+		end;
 		put(a, "c_danoTxt", tx);
 
 		local cm = N(a.critMin, 20);
 		local mult = N(a.critMult, 2);
-		put(a, "c_critTxt", (cm < 20 and (cm .. "–20") or "20") .. "/×" .. mult);
+		local ct = (cm < 20 and (cm .. "–20") or "20") .. "/×" .. mult;
+		if N(a.critConf) ~= 0 then ct = ct .. " (conf. " .. sgn(a.critConf) .. ")"; end;
+		local cx = trim(a.critExtra);
+		if cx ~= "" then ct = ct .. " +" .. cx; end;
+		put(a, "c_critTxt", ct);
 		put(a, "c_cor", el ~= nil and el.cor or FFD.ELEM.fisico.cor);
+		put(a, "c_modsTxt", #mods_ > 0 and table.concat(mods_, " · ") or "");
 	end;
 
 	-- ---------------- Magias ----------------
@@ -587,22 +718,31 @@ function FFD.recalc(sheet)
 	put(sheet, "c_nConj", #casters);
 	put(sheet, "c_silencio", flags.silencio and "1" or "0");
 
-	-- ---------------- Habilidades / talentos ----------------
-	local feats, equipped = 0, 0;
+	-- ---------------- Habilidades, feats e traços ----------------
+	local featsLevel, featsBonus, equipped = 0, 0, 0;
 
-	for _, h in ipairs(children(sheet, "habilidades")) do
-		if FFD.FEAT_TYPES[S(h.tipo)] and not B(h.bonus) then feats = feats + 1; end;
-		if B(h.equipada) then equipped = equipped + 1; end;
-		local t = FFD.HAB_TIPO[S(h.tipo)];
-		put(h, "c_tipoNome", t and t.nome or "—");
-		put(h, "c_cor", FFD.jobColor(sheet, h.origem) or "#00000000");
-		local um = N(h.usosMax);
-		put(h, "c_usosTxt", um > 0 and string.format("%d/%d", max(0, um - N(h.usados)), um) or "");
+	for lst, tipos in pairs(FFD.HAB_TIPO) do
+		for _, h in ipairs(children(sheet, lst)) do
+			if B(h.equipada) then equipped = equipped + 1; end;
+
+			if lst == "feats" then
+				local f = S(h.fonte);
+				if f == "" or f == "nivel" then featsLevel = featsLevel + 1; else featsBonus = featsBonus + 1; end;
+			end;
+
+			local t = tipos[S(h.tipo)];
+			put(h, "c_tipoNome", t and t.nome or "—");
+			put(h, "c_cor", FFD.jobColor(sheet, h.origem) or "#00000000");
+			local um = N(h.usosMax);
+			put(h, "c_usosTxt", um > 0 and string.format("%d/%d", max(0, um - N(h.usados)), um) or "");
+		end;
 	end;
 
-	local featsMax = ceil(charLevel / 2) + N(sheet.talentosBonus);
-	put(sheet, "c_talTxt", string.format("%d / %d", feats, featsMax));
-	put(sheet, "c_talSobra", featsMax - feats);
+	local featsMax = ceil(charLevel / 2);
+	put(sheet, "c_featTxt", string.format("%d / %d", featsLevel, featsMax));
+	put(sheet, "c_featBonus", featsBonus);
+	put(sheet, "c_featBonusTxt", featsBonus > 0 and ("+" .. featsBonus .. " bônus") or "");
+	put(sheet, "c_featExcesso", featsLevel > featsMax and "1" or "0");
 	put(sheet, "c_aumentos", floor(charLevel / 4));
 	local slots = N(sheet.espacos);
 	put(sheet, "c_espTxt", slots > 0 and string.format("%d / %d", equipped, slots) or tostring(equipped));
@@ -612,7 +752,34 @@ function FFD.recalc(sheet)
 		put(l, "c_cor", FFD.jobColor(sheet, l.origem) or "#00000000");
 	end;
 
-	-- ---------------- Matéria ----------------
+	-- ---------------- Itens mágicos ----------------
+	local occupied = {};
+	for _, it in ipairs(children(sheet, "itensMagicos")) do
+		local sl = S(it.slot);
+		if B(it.equipado) and sl ~= "" and trim(it.nome) ~= "" then occupied[sl] = (occupied[sl] or 0) + 1; end;
+	end;
+
+	for _, it in ipairs(children(sheet, "itensMagicos")) do
+		local sl = S(it.slot);
+		local conflict = sl ~= "" and (occupied[sl] or 0) > 1 and B(it.equipado);
+		put(it, "c_conflito", conflict and "1" or "0");
+		local fx = {};
+		for k = 1, 3 do
+			local alvo = S(it["alvo" .. k]);
+			local v = N(it["valor" .. k]);
+			if alvo ~= "" and v ~= 0 then
+				local nm = alvo;
+				for _, t in ipairs(FFD.BUFF_TARGETS) do if t.id == alvo then nm = t.nome; end; end;
+				local tp = S(it["tipo" .. k]);
+				fx[#fx + 1] = nm .. " " .. sgn(v) .. ((tp ~= "" and tp ~= "sem tipo") and (" " .. tp) or "");
+			end;
+		end;
+		put(it, "c_efeitos", table.concat(fx, " · "));
+		local cm = N(it.cargasMax);
+		put(it, "c_cargasTxt", cm > 0 and string.format("%d/%d", max(0, cm - N(it.cargasUsadas)), cm) or "");
+	end;
+
+	-- ---------------- Materia ----------------
 	for _, m in ipairs(children(sheet, "materia")) do
 		local apMax = N(m.apMax);
 		put(m, "c_apTxt", apMax > 0 and string.format("%s / %s AP", FFD.fmtThousands(m.ap), FFD.fmtThousands(apMax)) or "");
@@ -622,7 +789,7 @@ function FFD.recalc(sheet)
 		put(m, "c_cor", MT[S(m.tipo)] or "#888888");
 	end;
 
-	-- ---------------- Efeitos ----------------
+	-- ---------------- Resumo de bônus ----------------
 	local parts = {};
 	for _, t in ipairs(FFD.BUFF_TARGETS) do
 		local v = Bf[t.id];
@@ -631,9 +798,8 @@ function FFD.recalc(sheet)
 	if flags.extraAtq then parts[#parts + 1] = "ataque extra"; end;
 	if flags.semLimite then parts[#parts + 1] = "sem Limit Break"; end;
 	if flags.silencio then parts[#parts + 1] = "silenciado"; end;
-	put(sheet, "c_efeitosResumo", #parts > 0 and table.concat(parts, " · ") or "Nenhum efeito ativo.");
-	put(sheet, "c_efeitosAtivos", #flags.ativos > 0 and table.concat(flags.ativos, ", ") or "");
-	put(sheet, "c_nEfeitos", #flags.ativos);
+	put(sheet, "c_buffsResumo", #parts > 0 and table.concat(parts, " · ") or "Nenhum bônus ativo.");
+	put(sheet, "c_buffsAtivos", #flags.ativos > 0 and table.concat(flags.ativos, ", ") or "");
 
 	-- ---------------- XP ----------------
 	local track = FFD.XP[S(sheet.xpTrilha)] or FFD.XP.media;
@@ -649,8 +815,114 @@ function FFD.recalc(sheet)
 	put(sheet, "c_xpBarraMax", max(1, nextXP - prevXP));
 	put(sheet, "c_xpAviso", (xpLevel > charLevel and charLevel > 0) and ("XP de nível " .. xpLevel .. "!") or "");
 
-	-- ---------------- Bloqueios ----------------
 	put(sheet, "c_sobrecarga", loadState == "sobrecarga" and "1" or "0");
+
+	-- ---------------- Companheiros ----------------
+	for _, c in ipairs(children(sheet, "companheiros")) do
+		FFD.recalcCompanion(c);
+	end;
+end;
+
+-- ===================================================================
+-- Companheiros (avatares, eidolons, animais, montarias): mini-ficha
+-- ===================================================================
+
+function FFD.recalcCompanion(c)
+	local size = FFD.SIZE[S(c.tamanho)] or FFD.SIZE.medio;
+	local mods = {};
+
+	for _, a in ipairs(FFD.ATTRS) do
+		local v = c[a];
+		local has = v ~= nil and S(v) ~= "";
+		local mod = has and floor((N(v) - 10) / 2) or 0;
+		mods[a] = mod;
+		put(c, "c_" .. a .. "Mod", mod);
+		put(c, "c_" .. a .. "ModTxt", has and sgn(mod) or "—");
+	end;
+
+	local bab = N(c.bba);
+	local dex = mods.DES;
+	local ac = 10 + dex + size.atk + N(c.caNatural) + N(c.caArmadura) + N(c.caDeflexao) + N(c.caEsquiva) + N(c.caOutros);
+	local touch = 10 + dex + size.atk + N(c.caDeflexao) + N(c.caEsquiva) + N(c.caOutros);
+	local ff = ac - max(0, dex) - N(c.caEsquiva);
+	put(c, "c_ca", ac);
+	put(c, "c_caToque", touch);
+	put(c, "c_caSurpreso", ff);
+
+	local hpAttr = B(c.mortoVivo) and "CAR" or "CON";
+	local function save(key, attr)
+		local v = N(c[key .. "Base"]) + mods[attr] + N(c[key .. "Outros"]) + N(c.trOutros);
+		put(c, "c_" .. key, v);
+		put(c, "c_" .. key .. "Txt", sgn(v));
+	end;
+	save("fort", hpAttr); save("ref", "DES"); save("von", "SAB");
+
+	local ini = dex + N(c.iniOutros);
+	put(c, "c_ini", ini); put(c, "c_iniTxt", sgn(ini));
+	local cmb = bab + mods.FOR + size.cm + N(c.bmcOutros);
+	local cmd = 10 + bab + mods.FOR + dex + size.cm + N(c.caDeflexao) + N(c.caEsquiva) + N(c.dmcOutros);
+	put(c, "c_bmc", cmb); put(c, "c_bmcTxt", sgn(cmb)); put(c, "c_dmc", cmd);
+	put(c, "c_bbaTxt", sgn(bab));
+
+	local pvMax = N(c.pvMax);
+	if c.pv == nil or S(c.pv) == "" then put(c, "pv", pvMax); end;
+	local pv = N(c.pv);
+	put(c, "c_pvTxt", string.format("%d / %d", pv, pvMax));
+	put(c, "c_pvBarra", max(0, min(pv, pvMax)));
+	put(c, "c_pvBarraMax", max(1, pvMax));
+	put(c, "c_mpTxt", string.format("%d / %d", N(c.mp), N(c.mpMax)));
+	put(c, "c_mpBarra", max(0, min(N(c.mp), N(c.mpMax))));
+	put(c, "c_mpBarraMax", max(1, N(c.mpMax)));
+	local nome = trim(c.nome); if nome == "" then nome = "Companheiro"; end;
+	put(c, "c_resumo", string.format("PV %d/%d · CA %d", pv, pvMax, ac));
+
+	for _, a in ipairs(children(c, "ataques")) do
+		local tipo = S(a.tipo);
+		local atr = S(a.atr);
+		if atr == "" then atr = (tipo == "dist") and "DES" or "FOR"; end;
+		local bonus = bab + (mods[atr] or 0) + size.atk + N(a.aprim) + N(a.outros);
+		if tipo == "secundario" then bonus = bonus - 5; end;
+
+		local da = S(a.atrDano);
+		if da == "" then da = (tipo == "secundario") and "FOR05" or ((tipo == "dist") and "nenhum" or "FOR"); end;
+		local dmgAttr = strDamage(mods.FOR, da);
+		if dmgAttr == nil then dmgAttr = (da ~= "nenhum") and (mods[da] or 0) or 0; end;
+		local dmgBonus = dmgAttr + N(a.aprim) + N(a.danoOutros);
+
+		local list = {bonus};
+		if tipo == "arma" or tipo == "dist" then
+			local n = 1 + ((bab >= 6) and 1 or 0) + ((bab >= 11) and 1 or 0) + ((bab >= 16) and 1 or 0);
+			for i = 2, n do list[i] = bonus - 5 * (i - 1); end;
+		end;
+		local qtd = max(1, N(a.qtd, 1));
+		if qtd > 1 and #list == 1 then for i = 2, qtd do list[i] = bonus; end; end;
+
+		local txt = {};
+		for i, v in ipairs(list) do txt[i] = sgn(v); end;
+		put(a, "c_atq", bonus);
+		put(a, "c_atqLista", table.concat(list, ","));
+		put(a, "c_atqTxt", table.concat(txt, "/"));
+		put(a, "c_danoBonus", dmgBonus);
+		local dice = trim(a.danoDados);
+		local tx = dice;
+		if dmgBonus ~= 0 or dice == "" then tx = tx .. (dmgBonus >= 0 and (dice ~= "" and "+" or "") or "") .. dmgBonus; end;
+		local el = FFD.ELEM[S(a.elemento)];
+		if el ~= nil and el.id ~= "fisico" then tx = tx .. " " .. el.nome:lower(); end;
+		local extra = trim(a.danoExtra);
+		if extra ~= "" then tx = tx .. " + " .. extra; end;
+		put(a, "c_danoTxt", tx);
+		local cm = N(a.critMin, 20);
+		put(a, "c_critTxt", (cm < 20 and (cm .. "–20") or "20") .. "/×" .. N(a.critMult, 2));
+		put(a, "c_cor", el ~= nil and el.cor or FFD.ELEM.fisico.cor);
+	end;
+
+	for _, p in ipairs(children(c, "pericias")) do
+		local v = N(p.bonus);
+		local a = S(p.atr);
+		if a ~= "" then v = v + (mods[a] or 0); end;
+		put(p, "c_total", v);
+		put(p, "c_totalTxt", sgn(v));
+	end;
 end;
 
 -- ===================================================================
@@ -660,7 +932,6 @@ end;
 local pending = setmetatable({}, {__mode = "k"});
 local listeners = setmetatable({}, {__mode = "k"});
 
--- forms podem pedir para serem avisados depois de cada recálculo
 function FFD.onRecalc(sheet, fn)
 	if sheet == nil then return; end;
 	listeners[sheet] = listeners[sheet] or {};

@@ -7,8 +7,9 @@
   recálculo só grava valores que mudaram, então converge sem laços.
 
   Listas (nós filhos da ficha):
-    jobs, habilidades, limites, pericias, ataques, magias, armaduras, itens,
-    materia, efeitos, companheiros
+    jobs, habClasse, feats, racas, limites, pericias, ataques, magias,
+    armaduras, itens, itensMagicos, materia, companheiros
+    (cada companheiro tem as listas ataques e pericias)
 
   Regras: Pathfinder 1e + substituições do FFd20 (MP, bônus de MP por
   atributo e nível de magia, sub job, Limit Break, afinidades elementais).
@@ -78,6 +79,18 @@ local function children(node, field)
 	return {};
 end;
 FFD.children = children;
+
+-- nó de uma lista (recordList); cria se ainda não existir. Sem isso,
+-- sheet.pericias é nil numa ficha nova e nada é adicionado.
+local function listNode(node, field)
+	if node == nil then return nil; end;
+	local l = node[field];
+	if type(l) ~= "table" then
+		l = NDB.createChildNode(node, field);
+	end;
+	return l;
+end;
+FFD.listNode = listNode;
 
 local function trim(s)
 	return (S(s):gsub("^%s+", ""):gsub("%s+$", ""));
@@ -216,20 +229,63 @@ end;
 -- Listas de escolhas (usadas nos comboBox gerados e na lógica)
 -- ===================================================================
 
-FFD.HAB_TIPOS = {
-	{id = "talento",  nome = "Talento"},
-	{id = "combate",  nome = "Talento de combate"},
-	{id = "meta",     nome = "Talento metamágico"},
-	{id = "classe",   nome = "Habilidade de classe"},
-	{id = "jobtal",   nome = "Talento de job"},
-	{id = "comando",  nome = "Comando (sub job)"},
-	{id = "racial",   nome = "Traço racial"},
-	{id = "traco",    nome = "Traço"},
-	{id = "outro",    nome = "Outro"},
+-- Habilidades ficam em três listas separadas, cada uma com seus tipos
+FFD.HAB_LISTS = {
+	habClasse = {
+		{id = "classe",  nome = "Habilidade de classe"},
+		{id = "jobtal",  nome = "Talento de classe"},
+		{id = "comando", nome = "Comando (sub job)"},
+		{id = "limite",  nome = "Ligada a Limit Break"},
+		{id = "outro",   nome = "Outra"},
+	},
+	feats = {
+		{id = "geral",   nome = "Geral"},
+		{id = "combate", nome = "Combate"},
+		{id = "meta",    nome = "Metamágico"},
+		{id = "critico", nome = "Crítico"},
+		{id = "equipe",  nome = "Trabalho em equipe"},
+		{id = "outro",   nome = "Outro"},
+	},
+	racas = {
+		{id = "racial", nome = "Traço racial"},
+		{id = "traco",  nome = "Traço de personagem"},
+		{id = "dom",    nome = "Dom / bênção"},
+		{id = "outro",  nome = "Outro"},
+	},
 };
 FFD.HAB_TIPO = {};
-for _, t in ipairs(FFD.HAB_TIPOS) do FFD.HAB_TIPO[t.id] = t; end;
-FFD.FEAT_TYPES = {talento = true, combate = true, meta = true};
+for lst, tipos in pairs(FFD.HAB_LISTS) do
+	FFD.HAB_TIPO[lst] = {};
+	for _, t in ipairs(tipos) do FFD.HAB_TIPO[lst][t.id] = t; end;
+end;
+
+-- de onde veio o feat: só "nivel" conta contra o limite 1 + 1 a cada 2 níveis
+FFD.FEAT_FONTES = {
+	{id = "nivel",  nome = "Nível"},
+	{id = "racial", nome = "Bônus racial"},
+	{id = "classe", nome = "Bônus de classe"},
+	{id = "outro",  nome = "Outro bônus"},
+};
+
+-- espaços de itens mágicos (PF1e), na ordem do corpo
+FFD.MAGIC_SLOTS = {
+	{id = "cabeca",  nome = "Cabeça"},
+	{id = "testa",   nome = "Testa"},
+	{id = "olhos",   nome = "Olhos"},
+	{id = "pescoco", nome = "Pescoço"},
+	{id = "ombros",  nome = "Ombros"},
+	{id = "torso",   nome = "Torso"},
+	{id = "corpo",   nome = "Corpo"},
+	{id = "cintura", nome = "Cintura"},
+	{id = "punhos",  nome = "Punhos"},
+	{id = "maos",    nome = "Mãos"},
+	{id = "anel1",   nome = "Anel I"},
+	{id = "anel2",   nome = "Anel II"},
+	{id = "pes",     nome = "Pés"},
+	{id = "",        nome = "Sem espaço"},
+};
+FFD.SLOT_ORDER = {};
+for i, sl in ipairs(FFD.MAGIC_SLOTS) do FFD.SLOT_ORDER[sl.id] = i; end;
 
 FFD.BONUS_TYPES = {"sem tipo", "aprimoramento", "moral", "sorte", "sagrado", "intuição",
                    "competência", "resistência", "deflexão", "esquiva", "armadura",
@@ -247,64 +303,13 @@ FFD.BUFF_TARGETS = {
 	{id = "ref",  nome = "Reflexos"},
 	{id = "von",  nome = "Vontade"},
 	{id = "per",  nome = "Perícias"},
+	{id = "teste", nome = "Testes de atrib."},
 	{id = "ini",  nome = "Iniciativa"},
 	{id = "desl", nome = "Desloc."},
 	{id = "cd",   nome = "CD magias"},
 	{id = "nc",   nome = "Nív. conj."},
 	{id = "FOR",  nome = "For"}, {id = "DES", nome = "Des"}, {id = "CON", nome = "Con"},
 	{id = "INT",  nome = "Int"}, {id = "SAB", nome = "Sab"}, {id = "CAR", nome = "Car"},
-};
-
--- Status do FFd20 e condições do PF1e prontos para adicionar como efeito.
--- Todos os valores podem ser editados depois de adicionados.
-FFD.STATUS_PRESETS = {
-	{nome = "Haste (Velocidade)", grupo = "bom", atq = 1, ca = 1, tipo = "esquiva", ref = 1, desl = 30, extraAtq = true,
-	 notas = "+1 ataque, +1 CA (esquiva), +1 Reflexos, +30 ft, um ataque extra no ataque total. Cancela Slow."},
-	{nome = "Protect", grupo = "bom", ca = 2, tipo = "deflexão",
-	 notas = "Bônus de deflexão na CA definido pela magia. Ajuste o valor."},
-	{nome = "Shell", grupo = "bom", tipo = "moral",
-	 notas = "Bônus de moral nas TR contra magias (valor da magia). Aplique na hora da TR."},
-	{nome = "Regen", grupo = "bom", porRodada = "1", porRodadaTipo = "cura",
-	 notas = "Cura rápida definida pela magia. Ajuste a fórmula por rodada."},
-	{nome = "Reflect", grupo = "bom", notas = "Reflete a próxima magia de alvo único (áreas não são refletidas)."},
-	{nome = "Float", grupo = "bom", notas = "Flutua; ignora terreno difícil."},
-	{nome = "Reraise", grupo = "bom", notas = "Ao morrer, volta com 1 PV."},
-	{nome = "Bênção (Bless)", grupo = "bom", atq = 1, tipo = "moral", notas = "+1 de moral no ataque e TR contra medo."},
-	{nome = "Berserk", grupo = "mau", FOR = 2, ca = -2, tipo = "sem tipo",
-	 notas = "Ataca a criatura mais próxima; só move/investe/ataca. Imune a medo. Sem concentração, metamagia, Especialização em Combate e a maioria das perícias de Int/Des/Car."},
-	{nome = "Slow", grupo = "mau", atq = -1, ca = -1, ref = -1,
-	 notas = "Uma ação padrão OU de movimento por turno; metade do deslocamento. Cancela Haste."},
-	{nome = "Poisoned (Veneno)", grupo = "mau", porRodada = "1d6", porRodadaTipo = "dano", elemento = "nao",
-	 notas = "1d6 não-elemental por rodada."},
-	{nome = "Sapped", grupo = "mau", porRodada = "1d6", porRodadaTipo = "dano", elemento = "nao",
-	 notas = "Como Poisoned; só Esuna cura."},
-	{nome = "Burning (Queimando)", grupo = "mau", porRodada = "1d6", porRodadaTipo = "dano", elemento = "fogo",
-	 notas = "1d6 de fogo por rodada; Reflexos (CD da magia) a cada rodada encerra. Água apaga."},
-	{nome = "Bleed (Sangramento)", grupo = "mau", porRodada = "1", porRodadaTipo = "dano", elemento = "nao",
-	 notas = "Dano no início do turno. Cura (CD 15) ou qualquer cura mágica encerra."},
-	{nome = "Doom", grupo = "mau", duracaoDados = "2d4",
-	 notas = "Morre quando a contagem chegar a 0, a menos que seja curado."},
-	{nome = "Cursed (Amaldiçoado)", grupo = "mau", semLimite = true, notas = "Não pode usar Limit Breaks."},
-	{nome = "Silenced (Silêncio)", grupo = "mau", silencio = true, notas = "Não pode conjurar magias nem usar canções."},
-	{nome = "Blind (Cego)", grupo = "mau", ca = -2,
-	 notas = "-2 CA, perde Des na CA, -4 em perícias de For/Des e Percepção visual; 50% de chance de erro."},
-	{nome = "Dimmed", grupo = "mau", ca = -1, notas = "-1 CA, -1 em testes de For/Des; 20% de falha em testes de visão. Light remove."},
-	{nome = "Confused (Confuso)", grupo = "mau", notas = "Role d100 no início do turno."},
-	{nome = "Sleep (Sono)", grupo = "mau", notas = "Indefeso até ser acordado."},
-	{nome = "Stop", grupo = "mau", notas = "Indefeso; não age."},
-	{nome = "Frog (Sapo)", grupo = "mau", notas = "Sapo Miúdo; mantém PV; só pode saltar."},
-	{nome = "Mini", grupo = "mau", notas = "Tamanho Minúsculo; causa 10% do dano."},
-	{nome = "Zombie", grupo = "mau", notas = "Tratado como morto-vivo: cura causa dano."},
-	{nome = "Drenched (Encharcado)", grupo = "mau", notas = "Raio causa +1d6; fogo remove."},
-	{nome = "Static (Estático)", grupo = "mau", notas = "1d6 de raio ao tocar metal, mover-se de armadura de metal ou brandir arma de metal."},
-	{nome = "Weighted (Pesado)", grupo = "mau", desl = -5, notas = "-5 ft; não pode correr nem investir. Água remove."},
-	{nome = "Squalled", grupo = "mau", notas = "-2 em concentração, -1 em ataques à distância."},
-	{nome = "Abalado (Shaken)", grupo = "mau", atq = -2, tr = -2, per = -2, notas = "-2 em ataques, TR, perícias e testes de atributo."},
-	{nome = "Enjoado (Sickened)", grupo = "mau", atq = -2, dano = -2, tr = -2, per = -2, notas = "-2 em ataques, dano, TR, perícias e testes de atributo."},
-	{nome = "Fatigado", grupo = "mau", FOR = -2, DES = -2, notas = "Não pode correr nem investir."},
-	{nome = "Exausto", grupo = "mau", FOR = -6, DES = -6, notas = "Metade do deslocamento."},
-	{nome = "Enredado", grupo = "mau", atq = -2, DES = -4, notas = "Metade do deslocamento; concentração para conjurar."},
-	{nome = "Personalizado", grupo = "outro", notas = ""},
 };
 
 -- ===================================================================

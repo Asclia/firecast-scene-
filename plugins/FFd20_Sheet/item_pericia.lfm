@@ -20,6 +20,12 @@ end;
 
 function self:_root() return root or (sheet and NDB.getRoot(sheet)); end;
 
+-- dono de uma lista aninhada (ex.: o companheiro de um ataque de companheiro)
+function self:_comp()
+	local l = sheet and NDB.getParent(sheet);
+	return l and NDB.getParent(l);
+end;
+
 function self:_ffdListChanged() end;
 
 function self:_remove(what)
@@ -71,7 +77,7 @@ end;
       <event name="onChange"><![CDATA[
 		if sheet == nil then return; end;
 		local t = {};
-		if FFD.B(sheet.treinada) then t[#t + 1] = "†"; end;
+		if FFD.B(sheet.treinada) then t[#t + 1] = "*"; end;
 		if FFD.B(sheet.acp) then t[#t + 1] = "•"; end;
 		self.zFlag.text = table.concat(t);
 		self.zFlag.hint = (FFD.B(sheet.treinada) and "Só treinada. " or "") .. (FFD.B(sheet.acp) and "Sofre penalidade de armadura." or "");

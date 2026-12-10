@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Gerado por tools/ffd20/build_sheet.py. Edite o gerador, não este arquivo. -->
+<form name="frmFFCompPericia" width="372" height="30" theme="dark" margins="{top=2, bottom=2, left=2, right=2}">
+  <script><![CDATA[
+local ROLES = {E = {"zE2", "zE4", "zE6"}, F = {"zF1", "zF3", "zF5"}, K = {"zK8"}, KT = {"zKT9"}, X = {"zX7"}};
+local SIZES = {zE2 = 13, zE4 = 13, zE6 = 13, zKT9 = 12, zX7 = 16};
+
+require("ffd20.lua"); require("ffd20_calc.lua"); require("ffd20_roll.lua"); require("ffd20_theme.lua");
+local root = nil;
+
+local function attach()
+	if sheet == nil then return; end;
+	local r = NDB.getRoot(sheet);
+	if r == root then return; end;
+	if root ~= nil then FFD.unregisterItemForm(root, self); end;
+	root = r;
+	self._ffdSheet = r;
+	FFD.registerItemForm(r, self, ROLES, SIZES);
+end;
+
+function self:_root() return root or (sheet and NDB.getRoot(sheet)); end;
+
+-- dono de uma lista aninhada (ex.: o companheiro de um ataque de companheiro)
+function self:_comp()
+	local l = sheet and NDB.getParent(sheet);
+	return l and NDB.getParent(l);
+end;
+
+function self:_ffdListChanged() end;
+
+function self:_remove(what)
+	local node = sheet;
+	if node == nil then return; end;
+	Dialogs.confirmYesNo("Remover " .. what .. "?", function(ok)
+		if ok then NDB.deleteNode(node); end;
+	end);
+end;
+
+function self:_jobMenu(cb, fieldName)
+	if sheet == nil then return; end;
+	local names = FFD.jobNames(self:_root());
+	if #names == 0 then showMessage("Cadastre os jobs na aba Jobs primeiro."); return; end;
+	Dialogs.choose("Origem (job)", names, function(ok, idx, txt)
+		if ok and sheet ~= nil then sheet[fieldName] = names[idx] or txt; end;
+	end);
+end;
+
+function self:_pop(pop, anchor)
+	if sheet == nil then return; end;
+	pop:setNodeObject(sheet);
+	pop:show("bottom", anchor);
+end;
+
+  ]]></script>
+    <rectangle name="zF1" left="2" top="3" width="170" height="24" color="#0F1A55" strokeColor="#5A6BC0" strokeSize="1" xradius="3" yradius="3" cornerType="round" hitTest="false"/>
+    <edit name="zE2" left="5" top="4" width="164" height="22" field="nome" transparent="true" fontSize="13" horzTextAlign="leading" textPrompt="Perícia"/>
+    <rectangle name="zF3" left="176" top="3" width="58" height="24" color="#0F1A55" strokeColor="#5A6BC0" strokeSize="1" xradius="3" yradius="3" cornerType="round" hitTest="false"/>
+    <comboBox name="zE4" left="178" top="4" width="54" height="22" field="atr" items="{&quot;—&quot;, &quot;FOR&quot;, &quot;DES&quot;, &quot;CON&quot;, &quot;INT&quot;, &quot;SAB&quot;, &quot;CAR&quot;}" values="{&quot;&quot;, &quot;FOR&quot;, &quot;DES&quot;, &quot;CON&quot;, &quot;INT&quot;, &quot;SAB&quot;, &quot;CAR&quot;}" transparent="true" fontSize="13" hint="Atributo somado (deixe — se o bônus já for o total)"/>
+    <rectangle name="zF5" left="238" top="3" width="40" height="24" color="#0F1A55" strokeColor="#5A6BC0" strokeSize="1" xradius="3" yradius="3" cornerType="round" hitTest="false"/>
+    <edit name="zE6" left="241" top="4" width="34" height="22" field="bonus" transparent="true" fontSize="13" horzTextAlign="center" type="number" hint="Graduações + outros (sem o atributo, se escolheu um)"/>
+    <label name="zX7" left="282" top="1" width="56" height="28" field="c_totalTxt" fontSize="16" horzTextAlign="center" vertTextAlign="center" textTrimming="character" wordWrap="false" hint="Rolar" hitTest="true" cursor="handPoint">
+      <event name="onClick"><![CDATA[FFD.compSkill(self:_root(), self:_comp(), sheet);]]></event>
+    </label>
+    <rectangle name="zK8" left="342" top="3" width="24" height="24" color="#FFFFFF0A" strokeColor="#8C9BE0" strokeSize="1" xradius="3" yradius="3" cornerType="round" cursor="handPoint">
+      <event name="onClick"><![CDATA[self:_remove("esta perícia");]]></event>
+    </rectangle>
+    <label name="zKT9" left="342" top="3" width="24" height="24" text="×" fontSize="12" horzTextAlign="center" vertTextAlign="center" hitTest="false" wordWrap="false" textTrimming="none"/>
+  <event name="onScopeNodeChanged"><![CDATA[attach();]]></event>
+  <event name="onNodeReady"><![CDATA[attach();]]></event>
+</form>

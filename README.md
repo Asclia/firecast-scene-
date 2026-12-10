@@ -54,7 +54,8 @@ integram (por mensagens do Scene; nenhum depende do outro):
 
 Além da suíte, o repositório tem uma ficha de personagem completa para FFd20:
 `plugins/FFd20_Sheet` (jobs e sub job, MP e Limit Break automáticos,
-afinidades elementais, efeitos, rolagens e temas visuais). Veja o
+afinidades elementais, buffs temporários, itens mágicos, companheiros,
+rolagens e temas visuais). Veja o
 [README da ficha](plugins/FFd20_Sheet/README.md).
 
 ---

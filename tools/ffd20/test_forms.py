@@ -35,7 +35,7 @@ objMeta.__index = function(t, k)
     if k == "append" then
       return function(self)
         local s = FORM_SHEET[self] or SHEET
-        local list = s[self._props.field]
+        local list = FFD.listNode(s, self._props.field)
         local n = NDB.createChildNode(list, "item")
         for _, fn in ipairs(self._ev.onItemAdded or {}) do fn(n, nil) end
         return n
@@ -103,9 +103,20 @@ assert(form._ffdTabs and form._ffdTabs[1].label ~= nil, "abas não resolvidas")
 -- um job e alguns itens via recordList:append
 local function lst(name) return form[name] end
 local j = lst("lstJobs"):append(); j.nome = "Mago Vermelho"; j.nivel = 6; j.conj = "seis"; j.atrConj = "CAR"; j.mpTabela = 10
-for _, n in ipairs({"lstAtaques", "lstLimites", "lstHab", "lstMagias", "lstArm", "lstItens", "lstMateria", "lstEfeitos", "lstComp"}) do
+for _, n in ipairs({"lstAtaques", "lstLimites", "lstHab", "lstFeats", "lstTracos", "lstMagias", "lstArm", "lstItens",
+                    "lstMateria", "lstMagicos", "lstComp"}) do
   local node = lst(n):append(); node.nome = "Teste " .. n
 end
+-- companheiro selecionado: o dataScopeBox passa a apontar para ele
+local comp = NDB.getChildNodes(SHEET.companheiros)[1]
+form.lstComp.selectedNode = comp
+fire(form.lstComp, "onSelect")
+if form.boxComp.node ~= comp or form.boxComp.visible ~= true then mlog("FAIL seleção do companheiro") end
+FORM_SHEET[form.lstCompAtq] = comp
+FORM_SHEET[form.lstCompPer] = comp
+local catk = form.lstCompAtq:append(); catk.nome = "Garra"; catk.danoDados = "1d6"
+form.lstCompPer:append().nome = "Percepção"
+comp.FOR = 16; comp.pvMax = 30
 SHEET.CARbase = 16
 OBSERVERS[#OBSERVERS].onDeepChanged(SHEET, "CARbase")
 MOCK.runTimers()
@@ -119,7 +130,7 @@ for i = first, last do
     if name == "onClick" then fire(o, name, {})
     elseif name == "onChange" then fire(o, name, nil, nil, nil)
     elseif name == "onCompare" then
-      local a, b = NDB.createChildNode(SHEET.magias, "item"), NDB.createChildNode(SHEET.magias, "item")
+      local a, b = NDB.createChildNode(FFD.listNode(SHEET, "magias"), "item"), NDB.createChildNode(FFD.listNode(SHEET, "magias"), "item")
       a.nivel = 2; b.nivel = 1; fire(o, name, a, b); NDB.deleteNode(a); NDB.deleteNode(b)
     end
   end
@@ -146,17 +157,24 @@ OBSERVERS[#OBSERVERS].onDeepChanged(SHEET, "th_zoom")
 MOCK.runTimers()
 if form.root.scale ~= 1.5 then mlog("FAIL zoom: " .. tostring(form.root.scale)) end
 
+form.lstComp.selectedNode = nil
+fire(form.lstComp, "onEndEnumeration")
+if form.lstComp.selectedNode == nil then mlog("FAIL primeiro companheiro não foi selecionado") end
+SHEET.opcPV = "rolado"
+FFD.recalcNow(SHEET)
+
 -- forms dos itens
 local items = {
   {newfrmFFJob, "jobs"}, {newfrmFFPericia, "pericias"}, {newfrmFFAtaque, "ataques"}, {newfrmFFMagia, "magias"},
-  {newfrmFFHab, "habilidades"}, {newfrmFFLimite, "limites"}, {newfrmFFArmadura, "armaduras"}, {newfrmFFItem, "itens"},
-  {newfrmFFMateria, "materia"}, {newfrmFFEfeito, "efeitos"}, {newfrmFFCompanheiro, "companheiros"},
+  {newfrmFFHab, "habClasse"}, {newfrmFFFeat, "feats"}, {newfrmFFTraco, "racas"}, {newfrmFFLimite, "limites"},
+  {newfrmFFArmadura, "armaduras"}, {newfrmFFItem, "itens"}, {newfrmFFMateria, "materia"}, {newfrmFFItemMag, "itensMagicos"},
+  {newfrmFFCompSel, "companheiros"}, {newfrmFFCompAtaque, "ataques", comp}, {newfrmFFCompPericia, "pericias", comp},
 }
 for _, it in ipairs(items) do
   local f0 = #ALL + 1
   local f = it[1]()
   local f1 = #ALL
-  local node = NDB.createChildNode(SHEET[it[2]], "item")
+  local node = NDB.createChildNode(FFD.listNode(it[3] or SHEET, it[2]), "item")
   node.nome = "Item"; node.origem = "Mago Vermelho"; node.nivel = 1
   f:setNodeObject(node)
   fire(f, "onScopeNodeChanged"); fire(f, "onNodeReady")
@@ -171,8 +189,10 @@ for _, it in ipairs(items) do
     MOCK.runTimers()
   end
   MOCK.answer = nil
-  -- repinta pelo registro (troca de tema depois do form existir)
+  if it[2] == "jobs" and f.zRol.visible ~= true then mlog("FAIL DV rolados deveria aparecer no modo rolado") end
+  -- repinta pelo registro (troca de tema depois do form existir) e atualiza pelo recálculo
   FFD.rethemeChildren(SHEET)
+  FFD.refreshChildren(SHEET)
 end
 
 mlog("INFO forms ok; mensagens no chat: " .. count("CHAT") .. ", rolagens: " .. count("ROLL"))

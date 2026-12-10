@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- Gerado por tools/ffd20/build_sheet.py. Edite o gerador, não este arquivo. -->
-<form name="frmFFAtaque" width="1020" height="66" theme="dark" margins="{top=2, bottom=2, left=2, right=2}">
+<form name="frmFFAtaque" width="1020" height="84" theme="dark" margins="{top=2, bottom=2, left=2, right=2}">
   <script><![CDATA[
-local ROLES = {A = {"zA31"}, B = {"zB27"}, BT = {"zBT28"}, C = {"zC32", "zC34", "zC36", "zC45", "zC48"}, CHK = {"zCHK43", "zCHK44"}, E = {"zE3", "zE5", "zE7", "zE9", "zE11", "zE13", "zE15", "zE17", "zE19", "zE21", "zE23", "zE38", "zE47", "zE50"}, F = {"zF2", "zF4", "zF6", "zF8", "zF10", "zF12", "zF14", "zF16", "zF18", "zF20", "zF22", "zF37", "zF46", "zF49"}, G = {"zG40"}, K = {"zMore", "zK25", "zK29"}, KT = {"zKT24", "zKT26", "zKT30"}, P = {"zP39"}, Q = {"zQ1"}, R = {"zR42"}, T = {"zT41"}, V = {"zV33", "zV35"}};
-local SIZES = {zA31 = 16, zBT28 = 13, zC32 = 10, zC34 = 10, zC36 = 10, zC45 = 11, zC48 = 11, zCHK43 = 12, zCHK44 = 12, zE11 = 13, zE13 = 13, zE15 = 13, zE17 = 13, zE19 = 13, zE21 = 13, zE23 = 13, zE3 = 13, zE38 = 13, zE47 = 13, zE5 = 13, zE50 = 13, zE7 = 13, zE9 = 13, zKT24 = 13, zKT26 = 13, zKT30 = 13, zT41 = 15, zV33 = 13, zV35 = 13};
+local ROLES = {A = {"zA31", "zA44", "zA67", "zA90", "zA102"}, B = {"zB27"}, BOLD = {"zA31"}, BT = {"zBT28"}, C = {"zC32", "zC34", "zC36", "zC39", "zC49", "zC52", "zC55", "zC58", "zC61", "zC64", "zC68", "zC69", "zC70", "zC75", "zC80", "zC85", "zC91", "zC94", "zC97", "zC103", "zC106", "zC109"}, CHK = {"zCHK45", "zCHK46", "zCHK47", "zCHK48"}, E = {"zE3", "zE5", "zE7", "zE9", "zE11", "zE13", "zE15", "zE17", "zE19", "zE21", "zE23", "zE38", "zE51", "zE54", "zE57", "zE60", "zE63", "zE66", "zE72", "zE74", "zE77", "zE79", "zE82", "zE84", "zE87", "zE89", "zE93", "zE96", "zE99", "zE101", "zE105", "zE108"}, F = {"zF2", "zF4", "zF6", "zF8", "zF10", "zF12", "zF14", "zF16", "zF18", "zF20", "zF22", "zF37", "zF50", "zF53", "zF56", "zF59", "zF62", "zF65", "zF71", "zF73", "zF76", "zF78", "zF81", "zF83", "zF86", "zF88", "zF92", "zF95", "zF98", "zF100", "zF104", "zF107"}, G = {"zG41"}, K = {"zMore", "zK25", "zK29"}, KT = {"zKT24", "zKT26", "zKT30"}, P = {"zP40"}, Q = {"zQ1"}, R = {"zR43"}, T = {"zT42"}, V = {"zV33", "zV35", "zV110"}};
+local SIZES = {zA102 = 12, zA31 = 16, zA44 = 12, zA67 = 12, zA90 = 12, zBT28 = 13, zC103 = 11, zC106 = 11, zC109 = 11, zC32 = 10, zC34 = 10, zC36 = 10, zC39 = 11, zC49 = 11, zC52 = 11, zC55 = 11, zC58 = 11, zC61 = 11, zC64 = 11, zC68 = 10, zC69 = 10, zC70 = 11, zC75 = 11, zC80 = 11, zC85 = 11, zC91 = 11, zC94 = 11, zC97 = 11, zCHK45 = 12, zCHK46 = 12, zCHK47 = 12, zCHK48 = 12, zE101 = 13, zE105 = 13, zE108 = 13, zE11 = 13, zE13 = 13, zE15 = 13, zE17 = 13, zE19 = 13, zE21 = 13, zE23 = 13, zE3 = 13, zE38 = 13, zE5 = 13, zE51 = 13, zE54 = 13, zE57 = 13, zE60 = 13, zE63 = 13, zE66 = 13, zE7 = 13, zE72 = 13, zE74 = 13, zE77 = 13, zE79 = 13, zE82 = 13, zE84 = 13, zE87 = 13, zE89 = 12, zE9 = 13, zE93 = 13, zE96 = 13, zE99 = 13, zKT24 = 13, zKT26 = 13, zKT30 = 13, zT42 = 15, zV110 = 10, zV33 = 13, zV35 = 13};
 
 require("ffd20.lua"); require("ffd20_calc.lua"); require("ffd20_roll.lua"); require("ffd20_theme.lua");
 local root = nil;
@@ -19,6 +19,12 @@ local function attach()
 end;
 
 function self:_root() return root or (sheet and NDB.getRoot(sheet)); end;
+
+-- dono de uma lista aninhada (ex.: o companheiro de um ataque de companheiro)
+function self:_comp()
+	local l = sheet and NDB.getParent(sheet);
+	return l and NDB.getParent(l);
+end;
 
 function self:_ffdListChanged() end;
 
@@ -46,8 +52,8 @@ function self:_pop(pop, anchor)
 end;
 
   ]]></script>
-    <rectangle name="zQ1" left="0" top="0" width="1020" height="64" color="#22307E" strokeColor="#5A6BC0" strokeSize="1" xradius="4" yradius="4" cornerType="round" hitTest="false"/>
-    <rectangle name="zStripe" left="0" top="0" width="6" height="64" color="#888888" strokeSize="0" xradius="2" yradius="2" cornerType="round" hitTest="false"/>
+    <rectangle name="zQ1" left="0" top="0" width="1020" height="82" color="#22307E" strokeColor="#5A6BC0" strokeSize="1" xradius="4" yradius="4" cornerType="round" hitTest="false"/>
+    <rectangle name="zStripe" left="0" top="0" width="6" height="82" color="#888888" strokeSize="0" xradius="2" yradius="2" cornerType="round" hitTest="false"/>
     <dataLink field="c_cor">
       <event name="onChange"><![CDATA[local c = sheet and sheet.c_cor; if c == nil or c == "" then c = "#00000000"; end; self.zStripe.color = c;]]></event>
     </dataLink>
@@ -58,7 +64,7 @@ end;
     <rectangle name="zF6" left="298" top="6" width="56" height="24" color="#0F1A55" strokeColor="#5A6BC0" strokeSize="1" xradius="3" yradius="3" cornerType="round" hitTest="false"/>
     <comboBox name="zE7" left="300" top="7" width="52" height="22" field="atrAtq" items="{&quot;auto&quot;, &quot;FOR&quot;, &quot;DES&quot;, &quot;CON&quot;, &quot;INT&quot;, &quot;SAB&quot;, &quot;CAR&quot;}" values="{&quot;&quot;, &quot;FOR&quot;, &quot;DES&quot;, &quot;CON&quot;, &quot;INT&quot;, &quot;SAB&quot;, &quot;CAR&quot;}" transparent="true" fontSize="13" hint="Atributo do ataque (auto: For corpo a corpo, Des à distância)"/>
     <rectangle name="zF8" left="360" top="6" width="74" height="24" color="#0F1A55" strokeColor="#5A6BC0" strokeSize="1" xradius="3" yradius="3" cornerType="round" hitTest="false"/>
-    <comboBox name="zE9" left="362" top="7" width="70" height="22" field="atrDano" items="{&quot;auto&quot;, &quot;For&quot;, &quot;For ×1,5&quot;, &quot;For ×½&quot;, &quot;Des&quot;, &quot;Car&quot;, &quot;Int&quot;, &quot;Sab&quot;, &quot;nenhum&quot;}" values="{&quot;&quot;, &quot;FOR&quot;, &quot;FOR15&quot;, &quot;FOR05&quot;, &quot;DES&quot;, &quot;CAR&quot;, &quot;INT&quot;, &quot;SAB&quot;, &quot;nenhum&quot;}" transparent="true" fontSize="13" hint="Atributo no dano (Swordskills usam Car)"/>
+    <comboBox name="zE9" left="362" top="7" width="70" height="22" field="atrDano" items="{&quot;auto&quot;, &quot;For&quot;, &quot;For ×1,5&quot;, &quot;For ×0,5&quot;, &quot;Des&quot;, &quot;Car&quot;, &quot;Int&quot;, &quot;Sab&quot;, &quot;nenhum&quot;}" values="{&quot;&quot;, &quot;FOR&quot;, &quot;FOR15&quot;, &quot;FOR05&quot;, &quot;DES&quot;, &quot;CAR&quot;, &quot;INT&quot;, &quot;SAB&quot;, &quot;nenhum&quot;}" transparent="true" fontSize="13" hint="Atributo no dano (Swordskills usam Car)"/>
     <rectangle name="zF10" left="440" top="6" width="40" height="24" color="#0F1A55" strokeColor="#5A6BC0" strokeSize="1" xradius="3" yradius="3" cornerType="round" hitTest="false"/>
     <edit name="zE11" left="443" top="7" width="34" height="22" field="aprim" transparent="true" fontSize="13" horzTextAlign="center" type="number" hint="Bônus de aprimoramento (ataque e dano)"/>
     <rectangle name="zF12" left="486" top="6" width="40" height="24" color="#0F1A55" strokeColor="#5A6BC0" strokeSize="1" xradius="3" yradius="3" cornerType="round" hitTest="false"/>
@@ -73,10 +79,10 @@ end;
     <edit name="zE21" left="775" top="7" width="32" height="22" field="critMin" transparent="true" fontSize="13" horzTextAlign="center" type="number" textPrompt="20" hint="Margem de ameaça (ex.: 19 para 19–20)"/>
     <rectangle name="zF22" left="816" top="6" width="38" height="24" color="#0F1A55" strokeColor="#5A6BC0" strokeSize="1" xradius="3" yradius="3" cornerType="round" hitTest="false"/>
     <edit name="zE23" left="819" top="7" width="32" height="22" field="critMult" transparent="true" fontSize="13" horzTextAlign="center" type="number" textPrompt="2" hint="Multiplicador de crítico"/>
-    <rectangle name="zMore" left="962" top="6" width="26" height="24" color="#FFFFFF0A" strokeColor="#8C9BE0" strokeSize="1" xradius="3" yradius="3" cornerType="round" cursor="handPoint" hint="Mais opções">
+    <rectangle name="zMore" left="900" top="6" width="88" height="24" color="#FFFFFF0A" strokeColor="#8C9BE0" strokeSize="1" xradius="3" yradius="3" cornerType="round" cursor="handPoint" hint="Talentos, itens, magias, duas armas, Tiro Rápido, dano extra...">
       <event name="onClick"><![CDATA[self:_pop(self.popAtk, self.zMore);]]></event>
     </rectangle>
-    <label name="zKT24" left="962" top="6" width="26" height="24" text="…" fontSize="13" horzTextAlign="center" vertTextAlign="center" hitTest="false" wordWrap="false" textTrimming="none"/>
+    <label name="zKT24" left="900" top="6" width="88" height="24" text="Modificar" fontSize="13" horzTextAlign="center" vertTextAlign="center" hitTest="false" wordWrap="false" textTrimming="none"/>
     <rectangle name="zK25" left="990" top="6" width="24" height="24" color="#FFFFFF0A" strokeColor="#8C9BE0" strokeSize="1" xradius="3" yradius="3" cornerType="round" cursor="handPoint">
       <event name="onClick"><![CDATA[self:_remove("este ataque");]]></event>
     </rectangle>
@@ -85,7 +91,7 @@ end;
       <event name="onClick"><![CDATA[FFD.attack(self:_root(), sheet, false);]]></event>
     </rectangle>
     <label name="zBT28" left="12" top="36" width="84" height="24" text="Atacar" fontSize="13" horzTextAlign="center" vertTextAlign="center" hitTest="false" wordWrap="false" textTrimming="none"/>
-    <rectangle name="zK29" left="100" top="36" width="100" height="24" color="#FFFFFF0A" strokeColor="#8C9BE0" strokeSize="1" xradius="3" yradius="3" cornerType="round" cursor="handPoint" hint="Todos os ataques iterativos">
+    <rectangle name="zK29" left="100" top="36" width="100" height="24" color="#FFFFFF0A" strokeColor="#8C9BE0" strokeSize="1" xradius="3" yradius="3" cornerType="round" cursor="handPoint" hint="Todos os ataques do turno">
       <event name="onClick"><![CDATA[FFD.attack(self:_root(), sheet, true);]]></event>
     </rectangle>
     <label name="zKT30" left="100" top="36" width="100" height="24" text="Ataque total" fontSize="13" horzTextAlign="center" vertTextAlign="center" hitTest="false" wordWrap="false" textTrimming="none"/>
@@ -93,23 +99,83 @@ end;
     <label name="zC32" left="392" top="36" width="40" height="24" text="dano" fontSize="10" horzTextAlign="trailing" vertTextAlign="center" textTrimming="character" wordWrap="false" hitTest="false"/>
     <label name="zV33" left="436" top="36" width="250" height="24" field="c_danoTxt" fontSize="13" horzTextAlign="leading" vertTextAlign="center" textTrimming="character" wordWrap="false" hitTest="false"/>
     <label name="zC34" left="688" top="36" width="46" height="24" text="crítico" fontSize="10" horzTextAlign="trailing" vertTextAlign="center" textTrimming="character" wordWrap="false" hitTest="false"/>
-    <label name="zV35" left="738" top="36" width="90" height="24" field="c_critTxt" fontSize="13" horzTextAlign="leading" vertTextAlign="center" textTrimming="character" wordWrap="false" hitTest="false"/>
-    <label name="zC36" left="830" top="36" width="70" height="24" text="munição" fontSize="10" horzTextAlign="trailing" vertTextAlign="center" textTrimming="character" wordWrap="false" hitTest="false"/>
-    <rectangle name="zF37" left="904" top="36" width="50" height="24" color="#0F1A55" strokeColor="#5A6BC0" strokeSize="1" xradius="3" yradius="3" cornerType="round" hitTest="false"/>
-    <edit name="zE38" left="907" top="37" width="44" height="22" field="municao" transparent="true" fontSize="13" horzTextAlign="center" type="number" hint="Deixe vazio se não usar munição"/>
-    <popup name="popAtk" width="472" height="152" backOpacity="0.35" drawContainer="false">
-      <rectangle name="zP39" left="0" top="0" width="472" height="152" color="#1B2A78" strokeColor="#E8ECF8" strokeSize="2" xradius="6" yradius="6" cornerType="round" hitTest="false"/>
-      <image name="zG40" left="2" top="2" width="468" height="46" src="/images/gloss.png" style="stretch" hitTest="false" opacity="0.18"/>
-      <label name="zT41" left="12" top="6" width="448" height="22" text="Ataque" fontSize="15" fontFamily="Marcellus SC" fontColor="#FFE7A3" textTrimming="none" wordWrap="false" hitTest="false"/>
-      <horzLine name="zR42" left="10" top="30" width="452" strokeColor="#8C9BE0" strokeSize="1"/>
-      <checkBox name="zCHK43" left="12" top="40" width="220" height="22" field="unico" text="Ataque único (sem iterativos)" fontSize="12"/>
-      <checkBox name="zCHK44" left="12" top="66" width="220" height="22" field="naoProf" text="Sem proficiência (−4)" fontSize="12"/>
-      <label name="zC45" left="12" top="96" width="150" height="19" text="Dano extra (não multiplica)" fontSize="11" horzTextAlign="leading" vertTextAlign="center" textTrimming="character" wordWrap="false" hitTest="false"/>
-      <rectangle name="zF46" left="12" top="114" width="220" height="24" color="#0F1A55" strokeColor="#5A6BC0" strokeSize="1" xradius="3" yradius="3" cornerType="round" hitTest="false"/>
-      <edit name="zE47" left="15" top="115" width="214" height="22" field="danoExtra" transparent="true" fontSize="13" horzTextAlign="leading" textPrompt="ex.: 1d6"/>
-      <label name="zC48" left="250" top="40" width="150" height="19" text="Alcance / notas" fontSize="11" horzTextAlign="leading" vertTextAlign="center" textTrimming="character" wordWrap="false" hitTest="false"/>
-      <rectangle name="zF49" left="250" top="58" width="210" height="80" color="#0F1A55" strokeColor="#5A6BC0" strokeSize="1" xradius="3" yradius="3" cornerType="round" hitTest="false"/>
-      <textEditor name="zE50" left="253" top="61" width="204" height="74" field="notas" transparent="true" fontSize="13"/>
+    <label name="zV35" left="738" top="36" width="130" height="24" field="c_critTxt" fontSize="13" horzTextAlign="leading" vertTextAlign="center" textTrimming="character" wordWrap="false" hitTest="false"/>
+    <label name="zC36" left="870" top="36" width="70" height="24" text="munição" fontSize="10" horzTextAlign="trailing" vertTextAlign="center" textTrimming="character" wordWrap="false" hitTest="false"/>
+    <rectangle name="zF37" left="944" top="36" width="50" height="24" color="#0F1A55" strokeColor="#5A6BC0" strokeSize="1" xradius="3" yradius="3" cornerType="round" hitTest="false"/>
+    <edit name="zE38" left="947" top="37" width="44" height="22" field="municao" transparent="true" fontSize="13" horzTextAlign="center" type="number" hint="Deixe vazio se não usar munição"/>
+    <label name="zC39" left="12" top="62" width="1000" height="18" field="c_modsTxt" fontSize="11" horzTextAlign="leading" vertTextAlign="center" textTrimming="character" wordWrap="false" hitTest="false"/>
+    <popup name="popAtk" width="694" height="322" backOpacity="0.35" drawContainer="false">
+      <rectangle name="zP40" left="0" top="0" width="694" height="322" color="#1B2A78" strokeColor="#E8ECF8" strokeSize="2" xradius="6" yradius="6" cornerType="round" hitTest="false"/>
+      <image name="zG41" left="2" top="2" width="690" height="46" src="/images/gloss.png" style="stretch" hitTest="false" opacity="0.18"/>
+      <label name="zT42" left="12" top="6" width="670" height="22" text="Modificadores do ataque" fontSize="15" fontFamily="Marcellus SC" fontColor="#FFE7A3" textTrimming="none" wordWrap="false" hitTest="false"/>
+      <horzLine name="zR43" left="10" top="30" width="674" strokeColor="#8C9BE0" strokeSize="1"/>
+      <label name="zA44" left="12" top="36" width="220" height="20" text="Ataques" fontSize="12" horzTextAlign="leading" vertTextAlign="center" textTrimming="character" wordWrap="false" hitTest="false"/>
+      <checkBox name="zCHK45" left="12" top="56" width="230" height="22" field="unico" text="Ataque único (sem iterativos)" fontSize="12"/>
+      <checkBox name="zCHK46" left="12" top="80" width="230" height="22" field="naoProf" text="Sem proficiência (−4)" fontSize="12"/>
+      <checkBox name="zCHK47" left="12" top="104" width="230" height="22" field="tiroRapido" text="Tiro Rápido (+1 ataque, −2)" fontSize="12"/>
+      <checkBox name="zCHK48" left="12" top="128" width="230" height="22" field="tiroMultiplo" text="Tiro Múltiplo (2 flechas no 1º)" fontSize="12"/>
+      <label name="zC49" left="12" top="156" width="150" height="19" text="Limite de iterativos" fontSize="11" horzTextAlign="leading" vertTextAlign="center" textTrimming="character" wordWrap="false" hitTest="false"/>
+      <rectangle name="zF50" left="170" top="154" width="50" height="24" color="#0F1A55" strokeColor="#5A6BC0" strokeSize="1" xradius="3" yradius="3" cornerType="round" hitTest="false"/>
+      <edit name="zE51" left="173" top="155" width="44" height="22" field="limiteIter" transparent="true" fontSize="13" horzTextAlign="center" type="number" hint="Máximo de ataques pelo BBA (vazio = todos)"/>
+      <label name="zC52" left="12" top="184" width="150" height="19" text="Ataques extras" fontSize="11" horzTextAlign="leading" vertTextAlign="center" textTrimming="character" wordWrap="false" hitTest="false"/>
+      <rectangle name="zF53" left="120" top="182" width="44" height="24" color="#0F1A55" strokeColor="#5A6BC0" strokeSize="1" xradius="3" yradius="3" cornerType="round" hitTest="false"/>
+      <edit name="zE54" left="123" top="183" width="38" height="22" field="atqExtraQtd" transparent="true" fontSize="13" horzTextAlign="center" type="number" hint="Ex.: Rajada de Golpes, armas naturais extras"/>
+      <label name="zC55" left="166" top="184" width="12" height="19" text="−" fontSize="11" horzTextAlign="center" vertTextAlign="center" textTrimming="character" wordWrap="false" hitTest="false"/>
+      <rectangle name="zF56" left="180" top="182" width="40" height="24" color="#0F1A55" strokeColor="#5A6BC0" strokeSize="1" xradius="3" yradius="3" cornerType="round" hitTest="false"/>
+      <edit name="zE57" left="183" top="183" width="34" height="22" field="atqExtraPen" transparent="true" fontSize="13" horzTextAlign="center" type="number" hint="Penalidade em todos os ataques por causa dos extras"/>
+      <label name="zC58" left="12" top="212" width="150" height="19" text="Duas armas" fontSize="11" horzTextAlign="leading" vertTextAlign="center" textTrimming="character" wordWrap="false" hitTest="false"/>
+      <rectangle name="zF59" left="12" top="230" width="208" height="24" color="#0F1A55" strokeColor="#5A6BC0" strokeSize="1" xradius="3" yradius="3" cornerType="round" hitTest="false"/>
+      <comboBox name="zE60" left="14" top="231" width="204" height="22" field="duasArmas" items="{&quot;—&quot;, &quot;Principal −6&quot;, &quot;Principal (outra leve) −4&quot;, &quot;Inábil −10&quot;, &quot;Inábil leve −8&quot;, &quot;Com talento −4&quot;, &quot;Com talento, leve −2&quot;}" values="{&quot;&quot;, &quot;m6&quot;, &quot;m4&quot;, &quot;o10&quot;, &quot;o8&quot;, &quot;t4&quot;, &quot;t2&quot;}" transparent="true" fontSize="13"/>
+      <label name="zC61" left="12" top="260" width="150" height="19" text="Incrementos de distância" fontSize="11" horzTextAlign="leading" vertTextAlign="center" textTrimming="character" wordWrap="false" hitTest="false"/>
+      <rectangle name="zF62" left="170" top="258" width="50" height="24" color="#0F1A55" strokeColor="#5A6BC0" strokeSize="1" xradius="3" yradius="3" cornerType="round" hitTest="false"/>
+      <edit name="zE63" left="173" top="259" width="44" height="22" field="incrementos" transparent="true" fontSize="13" horzTextAlign="center" type="number" hint="−2 por incremento depois do primeiro"/>
+      <label name="zC64" left="12" top="288" width="150" height="19" text="Arco composto (For)" fontSize="11" horzTextAlign="leading" vertTextAlign="center" textTrimming="character" wordWrap="false" hitTest="false"/>
+      <rectangle name="zF65" left="170" top="286" width="50" height="24" color="#0F1A55" strokeColor="#5A6BC0" strokeSize="1" xradius="3" yradius="3" cornerType="round" hitTest="false"/>
+      <edit name="zE66" left="173" top="287" width="44" height="22" field="composto" transparent="true" fontSize="13" horzTextAlign="center" type="number" hint="Limite de For no dano; For menor que o limite = −2 no ataque"/>
+      <label name="zA67" left="250" top="36" width="230" height="20" text="Bônus por fonte" fontSize="12" horzTextAlign="leading" vertTextAlign="center" textTrimming="character" wordWrap="false" hitTest="false"/>
+      <label name="zC68" left="340" top="56" width="50" height="18" text="Ataque" fontSize="10" horzTextAlign="center" vertTextAlign="center" textTrimming="character" wordWrap="false" hitTest="false"/>
+      <label name="zC69" left="396" top="56" width="50" height="18" text="Dano" fontSize="10" horzTextAlign="center" vertTextAlign="center" textTrimming="character" wordWrap="false" hitTest="false"/>
+      <label name="zC70" left="250" top="77" width="86" height="19" text="Talentos" fontSize="11" horzTextAlign="leading" vertTextAlign="center" textTrimming="character" wordWrap="false" hitTest="false"/>
+      <rectangle name="zF71" left="340" top="74" width="50" height="24" color="#0F1A55" strokeColor="#5A6BC0" strokeSize="1" xradius="3" yradius="3" cornerType="round" hitTest="false"/>
+      <edit name="zE72" left="343" top="75" width="44" height="22" field="talAtq" transparent="true" fontSize="13" horzTextAlign="center" type="number"/>
+      <rectangle name="zF73" left="396" top="74" width="50" height="24" color="#0F1A55" strokeColor="#5A6BC0" strokeSize="1" xradius="3" yradius="3" cornerType="round" hitTest="false"/>
+      <edit name="zE74" left="399" top="75" width="44" height="22" field="talDano" transparent="true" fontSize="13" horzTextAlign="center" type="number"/>
+      <label name="zC75" left="250" top="107" width="86" height="19" text="Itens" fontSize="11" horzTextAlign="leading" vertTextAlign="center" textTrimming="character" wordWrap="false" hitTest="false"/>
+      <rectangle name="zF76" left="340" top="104" width="50" height="24" color="#0F1A55" strokeColor="#5A6BC0" strokeSize="1" xradius="3" yradius="3" cornerType="round" hitTest="false"/>
+      <edit name="zE77" left="343" top="105" width="44" height="22" field="itAtq" transparent="true" fontSize="13" horzTextAlign="center" type="number"/>
+      <rectangle name="zF78" left="396" top="104" width="50" height="24" color="#0F1A55" strokeColor="#5A6BC0" strokeSize="1" xradius="3" yradius="3" cornerType="round" hitTest="false"/>
+      <edit name="zE79" left="399" top="105" width="44" height="22" field="itDano" transparent="true" fontSize="13" horzTextAlign="center" type="number"/>
+      <label name="zC80" left="250" top="137" width="86" height="19" text="Magias" fontSize="11" horzTextAlign="leading" vertTextAlign="center" textTrimming="character" wordWrap="false" hitTest="false"/>
+      <rectangle name="zF81" left="340" top="134" width="50" height="24" color="#0F1A55" strokeColor="#5A6BC0" strokeSize="1" xradius="3" yradius="3" cornerType="round" hitTest="false"/>
+      <edit name="zE82" left="343" top="135" width="44" height="22" field="mgAtq" transparent="true" fontSize="13" horzTextAlign="center" type="number"/>
+      <rectangle name="zF83" left="396" top="134" width="50" height="24" color="#0F1A55" strokeColor="#5A6BC0" strokeSize="1" xradius="3" yradius="3" cornerType="round" hitTest="false"/>
+      <edit name="zE84" left="399" top="135" width="44" height="22" field="mgDano" transparent="true" fontSize="13" horzTextAlign="center" type="number"/>
+      <label name="zC85" left="250" top="168" width="230" height="19" text="Alcance / notas" fontSize="11" horzTextAlign="leading" vertTextAlign="center" textTrimming="character" wordWrap="false" hitTest="false"/>
+      <rectangle name="zF86" left="250" top="186" width="196" height="24" color="#0F1A55" strokeColor="#5A6BC0" strokeSize="1" xradius="3" yradius="3" cornerType="round" hitTest="false"/>
+      <edit name="zE87" left="253" top="187" width="190" height="22" field="alcance" transparent="true" fontSize="13" horzTextAlign="leading" textPrompt="ex.: 30 ft, alcance 10 ft"/>
+      <rectangle name="zF88" left="250" top="216" width="196" height="94" color="#0F1A55" strokeColor="#5A6BC0" strokeSize="1" xradius="3" yradius="3" cornerType="round" hitTest="false"/>
+      <textEditor name="zE89" left="253" top="219" width="190" height="88" field="notas" transparent="true" fontSize="12"/>
+      <label name="zA90" left="470" top="36" width="230" height="20" text="Dano extra (não multiplica)" fontSize="12" horzTextAlign="leading" vertTextAlign="center" textTrimming="character" wordWrap="false" hitTest="false"/>
+      <label name="zC91" left="470" top="58" width="90" height="19" text="Dados extras" fontSize="11" horzTextAlign="leading" vertTextAlign="center" textTrimming="character" wordWrap="false" hitTest="false"/>
+      <rectangle name="zF92" left="566" top="56" width="110" height="24" color="#0F1A55" strokeColor="#5A6BC0" strokeSize="1" xradius="3" yradius="3" cornerType="round" hitTest="false"/>
+      <edit name="zE93" left="569" top="57" width="104" height="22" field="danoExtra" transparent="true" fontSize="13" horzTextAlign="center" textPrompt="1d6"/>
+      <label name="zC94" left="470" top="88" width="90" height="19" text="Precisão" fontSize="11" horzTextAlign="leading" vertTextAlign="center" textTrimming="character" wordWrap="false" hitTest="false"/>
+      <rectangle name="zF95" left="566" top="86" width="110" height="24" color="#0F1A55" strokeColor="#5A6BC0" strokeSize="1" xradius="3" yradius="3" cornerType="round" hitTest="false"/>
+      <edit name="zE96" left="569" top="87" width="104" height="22" field="precisao" transparent="true" fontSize="13" horzTextAlign="center" textPrompt="ataque furtivo"/>
+      <label name="zC97" left="470" top="118" width="90" height="19" text="Energia" fontSize="11" horzTextAlign="leading" vertTextAlign="center" textTrimming="character" wordWrap="false" hitTest="false"/>
+      <rectangle name="zF98" left="566" top="116" width="50" height="24" color="#0F1A55" strokeColor="#5A6BC0" strokeSize="1" xradius="3" yradius="3" cornerType="round" hitTest="false"/>
+      <edit name="zE99" left="569" top="117" width="44" height="22" field="energia" transparent="true" fontSize="13" horzTextAlign="center" textPrompt="1d6"/>
+      <rectangle name="zF100" left="620" top="116" width="56" height="24" color="#0F1A55" strokeColor="#5A6BC0" strokeSize="1" xradius="3" yradius="3" cornerType="round" hitTest="false"/>
+      <comboBox name="zE101" left="622" top="117" width="52" height="22" field="energiaEl" items="{&quot;Físi&quot;, &quot;Fogo&quot;, &quot;Gelo&quot;, &quot;Vent&quot;, &quot;Terr&quot;, &quot;Raio&quot;, &quot;Água&quot;, &quot;Sagr&quot;, &quot;Somb&quot;, &quot;Não-&quot;}" values="{&quot;fisico&quot;, &quot;fogo&quot;, &quot;gelo&quot;, &quot;vento&quot;, &quot;terra&quot;, &quot;raio&quot;, &quot;agua&quot;, &quot;sagrado&quot;, &quot;sombra&quot;, &quot;nao&quot;}" transparent="true" fontSize="13"/>
+      <label name="zA102" left="470" top="156" width="230" height="20" text="Crítico" fontSize="12" horzTextAlign="leading" vertTextAlign="center" textTrimming="character" wordWrap="false" hitTest="false"/>
+      <label name="zC103" left="470" top="178" width="90" height="19" text="Confirmação" fontSize="11" horzTextAlign="leading" vertTextAlign="center" textTrimming="character" wordWrap="false" hitTest="false"/>
+      <rectangle name="zF104" left="566" top="176" width="50" height="24" color="#0F1A55" strokeColor="#5A6BC0" strokeSize="1" xradius="3" yradius="3" cornerType="round" hitTest="false"/>
+      <edit name="zE105" left="569" top="177" width="44" height="22" field="critConf" transparent="true" fontSize="13" horzTextAlign="center" type="number" hint="Bônus só na rolagem de confirmação"/>
+      <label name="zC106" left="470" top="208" width="90" height="19" text="Dano no crítico" fontSize="11" horzTextAlign="leading" vertTextAlign="center" textTrimming="character" wordWrap="false" hitTest="false"/>
+      <rectangle name="zF107" left="566" top="206" width="110" height="24" color="#0F1A55" strokeColor="#5A6BC0" strokeSize="1" xradius="3" yradius="3" cornerType="round" hitTest="false"/>
+      <edit name="zE108" left="569" top="207" width="104" height="22" field="critExtra" transparent="true" fontSize="13" horzTextAlign="center" textPrompt="ex.: 1d10"/>
+      <label name="zC109" left="470" top="240" width="210" height="19" text="Detalhamento do bônus" fontSize="11" horzTextAlign="leading" vertTextAlign="center" textTrimming="character" wordWrap="false" hitTest="false"/>
+      <label name="zV110" left="470" top="258" width="210" height="52" field="c_atqDetalhe" fontSize="10" horzTextAlign="leading" vertTextAlign="center" wordWrap="true" hitTest="false"/>
     </popup>
   <event name="onScopeNodeChanged"><![CDATA[attach();]]></event>
   <event name="onNodeReady"><![CDATA[attach();]]></event>
