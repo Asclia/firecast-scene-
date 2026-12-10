@@ -36,8 +36,8 @@ FFD.THEME_KEYS = {
 FFD.THEME_NUMS = {"gloss", "radius", "border", "panelOp"};
 
 FFD.FONTS = {
-	{id = "classico", nome = "Marcellus SC + Barlow",  title = "Marcellus SC",     body = "Barlow Condensed"},
-	{id = "condensado", nome = "Barlow (só)",          title = "Barlow Condensed", body = "Barlow Condensed"},
+	{id = "classico", nome = "Marcellus SC + Barlow",  title = "Marcellus SC",     body = "FFd20 Barlow"},
+	{id = "condensado", nome = "Barlow (só)",          title = "FFd20 Barlow",     body = "FFd20 Barlow"},
 	-- fontes pixel são pequenas para o mesmo tamanho em pontos: escala própria e sem negrito
 	{id = "retro",    nome = "Pixel (retrô)",          title = "VT323",            body = "Jersey 10",
 	 titleScale = 1.25, bodyScale = 1.2, noBold = true},
@@ -223,7 +223,31 @@ function FFD.applyTheme(form, roles, sizes, sheet)
 
 	set(form, "theme", t.dark and "dark" or "light");
 
+	-- "Fonte do sistema": volta à fonte padrão da plataforma, lida de um controle
+	-- que ainda não recebeu fonte embutida (a primeira pintura do form).
+	if form._ffdSysFont == nil then
+		local known = {};
+		for _, f in ipairs(FFD.FONTS) do
+			if f.title then known[f.title] = true; end;
+			if f.body then known[f.body] = true; end;
+		end;
+		for _, role in ipairs({"C", "V", "E", "A"}) do
+			for _, n in ipairs(roles[role] or {}) do
+				local c = form[n];
+				local ok, fam = pcall(function() return c and c.fontFamily; end);
+				if ok and type(fam) == "string" and fam ~= "" and not known[fam] then
+					form._ffdSysFont = fam;
+					break;
+				end;
+			end;
+			if form._ffdSysFont then break; end;
+		end;
+		form._ffdSysFont = form._ffdSysFont or FFD._sysFont or false;
+		if form._ffdSysFont then FFD._sysFont = FFD._sysFont or form._ffdSysFont; end;
+	end;
+
 	local function font(c, name, family, cap)
+		if family == nil and form._ffdSysFont then family = form._ffdSysFont; end;
 		if family ~= nil then set(c, "fontFamily", family); end;
 		local base = sizes and sizes[name];
 		local fs = (family ~= nil and family == t.fontTitle) and t.titleScale or t.bodyScale;

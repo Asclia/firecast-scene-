@@ -1775,7 +1775,7 @@ def build_main():
         f.bar(cx + 260, cy + 36, 240, 14, "c_mpBarra", "c_mpBarraMax", "MP")
         f.bar(cx + 520, cy + 36, 240, 14, "c_xpBarra", "c_xpBarraMax", "XP")
         f.cap(cx, cy + 60, 1000, "As cores ficam salvas na ficha: todos na mesa veem o mesmo visual. Fontes: Marcellus SC, Barlow "
-                                 "Condensed, VT323 e Jersey 10 (SIL Open Font License), embutidas no plugin.", size=10, wrap=True, h=30)
+                                 "Condensed (como FFd20 Barlow), VT323 e Jersey 10 (SIL Open Font License), embutidas no plugin.", size=10, wrap=True, h=30)
 
         cx, cy = f.panel(8, Y + 476, 1064, 132, title="Chat e rolagens")
         f.check(cx, cy, 500, "opcComoPersonagem", "Enviar mensagens como o personagem (nome e avatar)")
@@ -2034,7 +2034,7 @@ def preview(main, path, tab="geral"):
     fontdir = "/tmp/claude-0/s/717786337467/scratchpad/fonts"
 
     def font(role, size):
-        fn = "MarcellusSC-Regular.ttf" if role in ("T", "X", "TAB") else "BarlowCondensed-Regular.ttf"
+        fn = "MarcellusSC-Regular.ttf" if role in ("T", "X", "TAB") else "FFd20Barlow-Regular.ttf"
         p = os.path.join(PLUGIN, "fonts", fn)
         if not os.path.exists(p):
             p = os.path.join(fontdir, fn)

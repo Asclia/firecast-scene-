@@ -382,7 +382,7 @@ eq("cor ajustada", FFD.themeOf(s).accent, "#123456")
 local form = {zP1 = {}, zT2 = {}, zBT3 = {}, zHP4 = {}}
 FFD.applyTheme(form, {P = {"zP1"}, T = {"zT2"}, BT = {"zBT3"}, HP = {"zHP4"}}, {zT2 = 15}, s)
 eq("painel pintado", form.zP1.color, "#FFFFFF")
-eq("título fonte", form.zT2.fontFamily, "Barlow Condensed")
+eq("título fonte", form.zT2.fontFamily, "FFd20 Barlow")
 eq("form claro", form.theme, "light")
 s.th_texto = 120
 FFD.applyTheme(form, {T = {"zT2"}}, {zT2 = 15}, s)

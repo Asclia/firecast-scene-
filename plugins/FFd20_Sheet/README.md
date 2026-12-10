@@ -112,4 +112,6 @@ python3 tools/ffd20/test_forms.py plugins/FFd20_Sheet/output/rdkObjs   # forms c
 ```
 
 Fontes: Marcellus SC, Barlow Condensed, VT323 e Jersey 10 (SIL Open Font License 1.1,
-licenças em `fonts/`).
+licenças em `fonts/`). A Barlow Condensed vai com o nome interno trocado para
+"FFd20 Barlow" (versão modificada permitida pela OFL, só o nome mudou): com o nome
+original, o Windows a agrupava na família "Barlow" e a ficha caía na fonte padrão.
