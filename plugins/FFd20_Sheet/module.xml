@@ -2,7 +2,7 @@
 <module sdkVersion="3.7b">
     <!-- O id identifica o plugin globalmente e NÃO deve mudar depois de publicado. -->
     <id>MikashiNomura.FFd20Sheet</id>
-    <version>1.2.1</version>
+    <version>1.2.2</version>
     <info lang="pt-BR">
         <name>Ficha Final Fantasy d20</name>
         <description>Ficha de FFd20 com cálculos e rolagens automáticos e visual personalizável.</description>

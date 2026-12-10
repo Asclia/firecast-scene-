@@ -1460,7 +1460,7 @@ def build_main():
         item_header(f, 18 + SKILL_W + 12, cy, hdr)
         f.record_list(18, cy + 16, 1044, 720 - 38 - 44, "pericias", "frmFFPericia", layout="horizontalTiles",
                       name="lstPericias", item_form="frmFFPericia",
-                      sort="return utils.compareStringPtBr(nodeA.nome, nodeB.nome);")
+                      sort='return utils.compareStringPtBr(nodeA.nome or "", nodeB.nome or "");')
         f.cap(cx, Y + 720 - 26, 1000, "* só treinada   • penalidade de armadura   Cl. = perícia de classe (+3 com graduação)   "
                                        "Clique no total para rolar.", size=11)
         H["pericias"] = Y + 720
@@ -1471,7 +1471,7 @@ def build_main():
         return '''local o = {%s};
 				local a, b = o[nodeA.tipo or ""] or 99, o[nodeB.tipo or ""] or 99;
 				if a ~= b then return a - b; end;
-				return utils.compareStringPtBr(nodeA.nome, nodeB.nome);''' % order
+				return utils.compareStringPtBr(nodeA.nome or "", nodeB.nome or "");''' % order
 
     with page("hab"):
         # habilidades e talentos de classe (inclui comandos de sub job e escolhas de Freelancer)
@@ -1538,9 +1538,9 @@ def build_main():
         f.button(1072 - 128, Y + 204, 112, "+ Magia", 'self.lstMagias:append();', h=24, size=12)
         item_header(f, 18, cy, SPELL_COLS)
         f.record_list(18, cy + 16, 1044, 520 - 38 - 22, "magias", "frmFFMagia", name="lstMagias", item_form="frmFFMagia",
-                      sort='''local a, b = tonumber(nodeA.nivel) or 0, tonumber(nodeB.nivel) or 0;
+                      sort='''local a, b = tonumber(nodeA.nivel) or 99, tonumber(nodeB.nivel) or 99;
 				if a ~= b then return a - b; end;
-				return utils.compareStringPtBr(nodeA.nome, nodeB.nome);''')
+				return utils.compareStringPtBr(nodeA.nome or "", nodeB.nome or "");''')
         H["magia"] = Y + 718
 
     # =========================== ITENS ===========================
@@ -1589,7 +1589,7 @@ def build_main():
         f.record_list(18, cy + 16, 1044, 720 - 38 - 50, "itensMagicos", "frmFFItemMag", name="lstMagicos", item_form="frmFFItemMag",
                       sort='''local a, b = FFD.SLOT_ORDER[nodeA.slot or ""] or 99, FFD.SLOT_ORDER[nodeB.slot or ""] or 99;
 				if a ~= b then return a - b; end;
-				return utils.compareStringPtBr(nodeA.nome, nodeB.nome);''')
+				return utils.compareStringPtBr(nodeA.nome or "", nodeB.nome or "");''')
         f.cap(cx, Y + 720 - 32, 1040, "Equipados, os efeitos entram nos cálculos (bônus do mesmo tipo não acumulam). Faixa verde = "
                                        "equipado; vermelha = dois itens no mesmo espaço. Peso conta na carga.", size=11, wrap=True, h=28)
         H["magicos"] = Y + 720
@@ -1721,7 +1721,7 @@ def build_main():
             f.button(396 - 124, 730, 108, "+ Perícia", 'self.lstCompPer:append();', h=24, size=12)
             f.record_list(10, cy, 380, 216 - 38 - 10, "pericias", "frmFFCompPericia", name="lstCompPer",
                           item_form="frmFFCompPericia",
-                          sort="return utils.compareStringPtBr(nodeA.nome, nodeB.nome);")
+                          sort='return utils.compareStringPtBr(nodeA.nome or "", nodeB.nome or "");')
             cx, cy = f.panel(404, 724, 402, 216, title="Habilidades especiais e notas")
             f.text_editor(cx, cy, 378, 108, "especiais", size=12)
             f.cap(cx, cy + 114, 200, "Afinidades", size=11)
@@ -1993,6 +1993,31 @@ local function onRecalc(s)
 	paintState();
 end;
 
+-- reordena a lista quando muda o campo que define a ordem (nível da magia, tipo
+-- da habilidade, espaço do item). O nome fica de fora: a linha pularia enquanto
+-- a pessoa digita; para ele há o botão Ordenar e a ordenação ao adicionar.
+local RESORT_KEYS = {nivel = true, tipo = true, slot = true};
+local RESORT_LISTS = {magias = "lstMagias", habClasse = "lstHab", feats = "lstFeats", racas = "lstTracos",
+                      itensMagicos = "lstMagicos"};
+local resortPending = {};
+
+local function scheduleResort(node)
+	if sheet == nil or node == nil then return; end;
+	local parent = NDB.getParent(node);
+	if parent == nil or NDB.getParent(parent) ~= sheet then return; end;
+
+	for field, ctrl in pairs(RESORT_LISTS) do
+		if sheet[field] == parent and not resortPending[ctrl] then
+			resortPending[ctrl] = true;
+			setTimeout(function()
+				resortPending[ctrl] = nil;
+				local c = self[ctrl];
+				if c ~= nil then pcall(function() c:sort(); end); end;
+			end, 50);
+		end;
+	end;
+end;
+
 function self:_ffdDetach()
 	if sheet == attached then return; end;
 	if observer ~= nil then observer.enabled = false; observer = nil; end;
@@ -2016,6 +2041,7 @@ function self:_ffdAttach()
 		local a = tostring(attribute or "");
 		if a:sub(1, 2) == "c_" then return; end;
 		if a:sub(1, 3) == "th_" then scheduleTheme(); return; end;
+		if RESORT_KEYS[a] then scheduleResort(node); end;
 		FFD.schedule(sheet);
 	end;
 
